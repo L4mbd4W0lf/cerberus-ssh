@@ -30,6 +30,7 @@ struct SessionPane: View {
     @State private var isConfirmingReplace = false
     @Query private var allSettings: [AppSettings]
     @AppStorage(BehaviourSettings.copyOnSelectKey) private var copiesOnSelect = true
+    @AppStorage(ExperimentalSettings.optionArrowWordJumpKey) private var jumpsWordsWithOptionArrows = false
     @AppStorage(ThemeCatalog.followSystemKey) private var followsSystemTheme =
         false
     @Environment(\.colorScheme) private var colorScheme
@@ -85,7 +86,8 @@ struct SessionPane: View {
                         .confirmMultilinePaste ?? true,
                     allowRemoteClipboardWrite: allSettings.first?
                         .allowRemoteClipboardWrite ?? false,
-                    copyOnSelect: copiesOnSelect
+                    copyOnSelect: copiesOnSelect,
+                    optionArrowWordJump: jumpsWordsWithOptionArrows
                 ),
                 onInput: isBroadcasting && inBroadcastGroup ? onInput : nil,
                 onPaste: isBroadcasting && inBroadcastGroup ? onPaste : nil,

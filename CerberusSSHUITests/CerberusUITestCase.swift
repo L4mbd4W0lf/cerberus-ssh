@@ -286,10 +286,13 @@ class CerberusUITestCase: XCTestCase {
     }
 
     /// Turns a switch in Settings ▸ Behaviour on or off (`behaviour-confirm-close`, …), then closes Settings.
-    func setBehaviour(_ identifier: String, on: Bool) {
-        openSettings(tab: "Behaviour")
+    func setBehaviour(_ identifier: String, on: Bool) { setSwitch(identifier, on: on, in: "Behaviour") }
+
+    /// Turns a switch in a Settings category on or off, then closes Settings.
+    func setSwitch(_ identifier: String, on: Bool, in tab: String) {
+        openSettings(tab: tab)
         let box = settingsWindow.switches[identifier]   // a grouped form draws a toggle as a switch
-        wait(box, "no switch \(identifier) in Behaviour")
+        wait(box, "no switch \(identifier) in \(tab)")
         if (box.value as? Int ?? 0) != (on ? 1 : 0) { box.click() }
         XCTAssertEqual(box.value as? Int, on ? 1 : 0)
         settingsWindow.buttons[XCUIIdentifierCloseWindow].click()

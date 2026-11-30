@@ -27,7 +27,7 @@ final class ScreenshotPassTests: CerberusUITestCase {
 
         // Every settings tab.
         openSettings()
-        for tab in ["Backup", "Identities", "Keys", "Known Hosts", "Appearance", "Behaviour", "Snippets", "Recordings", "Connection", "Advanced"] {
+        for tab in ["Backup", "Identities", "Keys", "Known Hosts", "Appearance", "Behaviour", "Snippets", "Recordings", "Connection", "Advanced", "Experimental"] {
             let button = settingsTab(tab)
             guard button.exists else { continue }
             button.click()

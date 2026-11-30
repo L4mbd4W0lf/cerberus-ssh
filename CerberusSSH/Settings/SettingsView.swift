@@ -11,7 +11,7 @@ import SwiftUIIntrospect
 /// The Settings categories, so the app can open the window on a particular one.
 enum SettingsTab: String, CaseIterable, Identifiable, Equatable {
     case backup, identities, keys, knownHosts, appearance, behaviour, snippets,
-        recordings, connection, advanced, about
+        recordings, connection, advanced, experimental, about
 
     var id: Self { self }
 
@@ -27,6 +27,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Equatable {
         case .recordings: "Recordings"
         case .connection: "Connection"
         case .advanced: "Advanced"
+        case .experimental: "Experimental"
         case .about: "About"
         }
     }
@@ -43,6 +44,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Equatable {
         case .recordings: "record.circle"
         case .connection: "network"
         case .advanced: "gearshape.2"
+        case .experimental: "flask"
         case .about: "info.circle"
         }
     }
@@ -137,6 +139,7 @@ struct SettingsView: View {
         case .recordings: RecordingsSettings()
         case .connection: ConnectionSettings()
         case .advanced: AdvancedSettings()
+        case .experimental: ExperimentalSettingsView()
         case .about: AboutSettings()
         }
     }
