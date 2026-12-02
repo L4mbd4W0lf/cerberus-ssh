@@ -196,21 +196,3 @@ struct HostSortOrderChoices: View {
         ForEach(HostSortOrder.allCases) { Text($0.title).tag($0) }
     }
 }
-
-/// The Favourites tab: favourite hosts in a flat list.
-struct FavouriteRows: View {
-    let hosts: [SSHHost]
-    let selection: Set<UUID>
-    let sessions: [SessionViewModel]
-
-    var body: some View {
-        ForEach(hosts) { host in
-            HostRow(
-                host: host,
-                sessions: sessions.filter { $0.hostID == host.id },
-                isSelected: selection.contains(host.id)
-            )
-            .tag(host.id)
-        }
-    }
-}

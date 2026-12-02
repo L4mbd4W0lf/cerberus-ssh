@@ -144,7 +144,7 @@ struct BehaviourSettingsView: View {
                 )
                 .font(.caption).foregroundStyle(.secondary)
                 Toggle(
-                    "Collapse subfolders too when double-clicking a folder",
+                    "Collapse subfolders too when closing a folder",
                     isOn: $collapsesSubfolders
                 )
                 Text(

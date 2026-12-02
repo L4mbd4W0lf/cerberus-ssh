@@ -337,7 +337,7 @@ private struct Tips: View {
         ),
         (
             "paintpalette", "Colour a folder",
-            "Right-click a folder and choose Colour. Its hosts and subfolders show the colour as a mark in the sidebar, the tab and the pane, so a production terminal can't be taken for a test one."
+            "Right-click a folder and choose Colour. The folder and its subfolders show the colour in the sidebar, and its hosts show it as a mark in the tab and the pane, so a production terminal can't be taken for a test one."
         ),
         (
             "pencil", "Rename a tab",
@@ -389,7 +389,7 @@ private struct Tips: View {
         ),
         (
             "arrow.up.arrow.down", "Order and memory",
-            "The sidebar sorts by name, folders first, unless you choose otherwise with the ↑↓ button in its filter, Host ▸ Sort Hosts By, or Settings ▸ Behaviour: by name from Z to A, by most recent or most frequent connection, by address, or Custom Order. In Custom Order folders and hosts share one list, and you drag a row to rearrange it: onto the top or bottom of another row to put it beside that row, onto the middle of a folder to put it inside (a closed folder opens if you wait over it), or onto the empty space below the list to move it to the top level. Select several rows first, and dragging one of them takes them all. Dragging is off in the other orders, and while a filter is in use. The sidebar remembers which folders were closed, and in Settings ▸ Behaviour you can have a double-click close a folder's subfolders as well."
+            "The sidebar sorts by name, folders first, unless you choose otherwise with the ↑↓ button in its filter, Host ▸ Sort Hosts By, or Settings ▸ Behaviour: by name from Z to A, by most recent or most frequent connection, by address, or Custom Order. In Custom Order folders and hosts share one list, and you drag a row to rearrange it: onto the top or bottom of another row to put it beside that row, onto the middle of a folder to put it inside (a closed folder opens if you wait over it), or onto the empty space below the list to move it to the top level. Select several rows first, and dragging one of them takes them all. Dragging is off in the other orders, and while a filter is in use. The sidebar remembers which folders were closed, and in Settings ▸ Behaviour you can have closing a folder close its subfolders as well (holding ⌥ as you close one always does). To rename a host or folder in place, click its name once it is selected, as in Finder; Return keeps the new name and Escape cancels."
         ),
         (
             "lifepreserver", "When a connection fails",

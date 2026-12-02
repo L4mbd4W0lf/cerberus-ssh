@@ -100,9 +100,11 @@ final class SidebarKeyHandler {
     }
 
     /// Is the keyboard in the sidebar's list? Its outline view carries an identifier put there by
-    /// ``SidebarMarker``. (Its accessibility label "Sidebar" was tried first: it is there while a test drives the
+    /// ``HostBrowserController``, or by ``SidebarMarker`` for the Port Forwards list. (Its accessibility label "Sidebar" was tried first: it is there while a test drives the
     /// app and absent in normal use, when nothing asks for accessibility, so no key worked for a person.)
     private static func sidebarHasKeyboard(_ window: NSWindow) -> Bool {
+        // Not while a row's name is being edited in place: there ⌘⌫ and the rest are text editing.
+        if window.firstResponder is NSText { return false }
         var view = window.firstResponder as? NSView
         for _ in 0..<10 {
             guard let current = view else { return false }

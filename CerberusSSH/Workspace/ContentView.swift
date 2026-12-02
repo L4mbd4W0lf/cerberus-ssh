@@ -54,8 +54,6 @@ struct ContentView: View {
     @State private var quickBlurToken = 0
     @State private var folderEditor: FolderEditorRequest?
     @State private var folderPendingDeletion: TreeNode?
-    /// A dragged row is over the empty space below the tree (Custom Order).
-    @State private var dropIndicator = SidebarDropIndicator()
 
     var body: some View {
         @Bindable var app = app
@@ -354,17 +352,33 @@ struct ContentView: View {
     }
 
     private var sidebarList: some View {
-        List(selection: sidebarSelection(for: sidebarTab)) {
-            sidebarRows
+        Group {
+            if sidebarTab == .forwards {
+                List(selection: sidebarSelection(for: .forwards)) {
+                    SidebarForwardRows(entries: forwardEntries, selection: selectedHostIDs) { editingHost = $0 }
+                }
+                .listStyle(.sidebar)
+                // Compact rows, so the list reads like a file browser.
+                .environment(\.sidebarRowSize, .small)
+                .background(SidebarMarker(restoreKeyboardFocus: $sidebarRestoresFocus))
+            } else {
+                // Hosts and Favourites: an AppKit outline view, as in a file browser.
+                HostBrowser(
+                    rows: browserRows,
+                    selection: sidebarSelection(for: sidebarTab),
+                    // While searching, every folder with a match is open, and opening or closing one is not kept.
+                    collapsed: sidebarTab == .hosts && searchQuery.isEmpty ? collapsedFolders : nil,
+                    collapsesSubfolders: collapsesSubfolders,
+                    allowsReordering: reorderingAllowed,
+                    restoresFocus: $sidebarRestoresFocus,
+                    actions: browserActions
+                )
+            }
         }
-        .listStyle(.sidebar)
-        // Compact rows, so the list reads like a file browser.
-        .environment(\.sidebarRowSize, .small)
-        // The empty space below the rows takes a dragged row to the end of the top level.
-        .onDrop(of: [.sidebarNode], delegate: RootDropDelegate(reordering: reordering))
         .overlay { sidebarEmptyState }
-        .focusedValue(\.sidebarActions, sidebarActions)
-        .background(SidebarMarker(restoreKeyboardFocus: $sidebarRestoresFocus))
+        // Scene-wide rather than focused: SwiftUI's focus does not follow the keyboard into an AppKit list. The Host
+        // menu's items carry no keys; those are ``SidebarKeyHandler``'s, and work only while the sidebar has the keyboard.
+        .focusedSceneValue(\.sidebarActions, sidebarActions)
         .onChange(of: selectedHostIDs, initial: true) { sidebarKeys.actions = sidebarActions }
         .onAppear {
             sidebarKeys.install()
@@ -373,103 +387,97 @@ struct ContentView: View {
         }
         .background(WindowAccessor { sidebarKeys.window = $0; fileKeys.window = $0 })
         .onChange(of: hosts.count) { sidebarKeys.actions = sidebarActions }
-        .contextMenu(forSelectionType: UUID.self) { ids in
-            sidebarContextMenu(ids)
-        } primaryAction: { ids in
-            for host in hosts where ids.contains(host.id) { connect(host) }
-            if ids.count == 1, let id = ids.first { toggleFolder(id) }
-        }
-        // Reusing the outline across tree/flat content can leave old disclosure rows drawn after
-        // a multi-selection tab switch. Recreate it and its marker, not the shared controls or state.
+        // Each tab has a list of its own, with its own selection and open folders.
         .id(sidebarTab)
     }
 
-    @ViewBuilder
-    private var sidebarRows: some View {
-        switch sidebarTab {
-        case .favourites:
-            FavouriteRows(hosts: favouriteHosts, selection: selectedHostIDs, sessions: app.sessions)
-        case .hosts:
-            NodeRows(
-                rows: tree,
-                selection: selectedHostIDs,
-                // While searching, every folder with a match is open.
-                collapsed: searchQuery.isEmpty ? collapsedFolders : .constant([]),
-                sessions: app.sessions,
-                reordering: reordering
-            )
-            if dropIndicator.isAtEnd && reordering != nil {
-                DropIndicatorLine()
-                    .listRowInsets(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8))
-                    .listRowSeparator(.hidden)
-            }
-        case .forwards:
-            SidebarForwardRows(entries: forwardEntries, selection: selectedHostIDs) { editingHost = $0 }
+    /// The rows the Hosts or Favourites tab shows.
+    private var browserRows: [HostBrowserRow] {
+        let sessions = Dictionary(grouping: app.sessions, by: \.hostID)
+        if sidebarTab == .favourites {
+            return favouriteHosts.map { .host($0, sessions: sessions[$0.id] ?? []) }
         }
+        return HostBrowserRow.tree(tree, sessions: sessions)
     }
 
-    private func sidebarContextMenu(_ ids: Set<UUID>) -> some View {
+    private var browserActions: HostBrowserActions {
+        HostBrowserActions(
+            connect: { ids in for host in hosts where ids.contains(host.id) { connect(host) } },
+            menu: { sidebarMenuItems($0) },
+            rename: { rename($0, to: $1) },
+            drop: { dropRows($0, $1) }
+        )
+    }
+
+    /// The context menu: for the empty space below the rows, one folder, several rows, several hosts, or one host.
+    private func sidebarMenuItems(_ ids: Set<UUID>) -> [NSMenuItem] {
         let chosen = hosts.filter { ids.contains($0.id) }
         let chosenFolders = folders.filter { ids.contains($0.id) }
-        return Group {
-            if ids.isEmpty {
-                Button("New Host…", systemImage: "plus") { newHost = NewHostRequest(folderID: nil) }
-                Button("New Folder…", systemImage: "folder.badge.plus") { folderEditor = .init(folder: nil, parent: nil) }
-            } else if chosen.isEmpty, chosenFolders.count == 1, let folder = chosenFolders.first {
-                Button("New Host", systemImage: "plus") { newHost = NewHostRequest(folderID: folder.id) }
-                    .keyboardShortcut(.newHost)
-                Button("New Subfolder…", systemImage: "folder.badge.plus") { folderEditor = .init(folder: nil, parent: folder) }
-                    .keyboardShortcut(.newFolder)
-                Button("Rename…", systemImage: "pencil") { folderEditor = .init(folder: folder, parent: nil) }
-                    .keyboardShortcut(.sidebarRename)
-                moveMenu(hosts: [], folders: [folder])
-                Menu("Colour", systemImage: "paintpalette") {
-                    Button("None") { setColor(nil, of: folder) }
-                    Divider()
-                    ForEach(NodeColor.allCases, id: \.self) { color in
-                        Button(color.displayName) { setColor(color, of: folder) }
-                    }
-                }
-                Divider()
-                Button("Delete…", systemImage: "trash", role: .destructive) { folderPendingDeletion = folder }
-                    .keyboardShortcut(.sidebarDelete)
-            } else if !chosenFolders.isEmpty {
-                // Several folders, or folders and hosts together: all that applies to the lot is moving them.
-                moveMenu(hosts: chosen, folders: chosenFolders)
-            } else if chosen.count > 1 {
-                Button("Connect \(chosen.count) Hosts", systemImage: "bolt.fill") { chosen.forEach(connect) }
-                    .keyboardShortcut(.sidebarConnect)
-                if chosen.count == 2 {
-                    Button("SFTP \(chosen.count)", systemImage: "folder.badge.gearshape") { app.openFiles(for: chosen) }
-                        .keyboardShortcut(.sidebarSFTP)
-                }
-                Button("Edit \(chosen.count) Hosts…", systemImage: "pencil") { selectedHostIDs = ids; isBulkEditing = true }
-                    .keyboardShortcut(.sidebarEdit)
-                Button("Duplicate \(chosen.count) Hosts", systemImage: "plus.square.on.square") { duplicate(chosen) }
-                    .keyboardShortcut(.sidebarDuplicate)
-                moveMenu(hosts: chosen, folders: [])
-                favouriteButton(chosen)
-            } else if let host = chosen.first {
-                Button("Connect", systemImage: "bolt.fill") { connect(host) }
-                    .keyboardShortcut(.sidebarConnect)
-                Button("SFTP", systemImage: "folder") { app.openFiles(for: [host]) }
-                    .keyboardShortcut(.sidebarSFTP)
-                Button("Edit…", systemImage: "pencil") { editingHost = host }
-                    .keyboardShortcut(.sidebarEdit)
-                // A host with no open session can still say how its last connection went.
-                if let log = app.lastConnectionLogs[host.id], !app.sessions.contains(where: { $0.hostID == host.id }) {
-                    Button("Show Last Connection Log", systemImage: "list.bullet.rectangle") { savedLog = log }
-                }
-                Button("Duplicate", systemImage: "plus.square.on.square") { duplicate([host]) }
-                    .keyboardShortcut(.sidebarDuplicate)
-                moveMenu(hosts: [host], folders: [])
-                favouriteButton([host])
-                Divider()
-                Button("Delete…", systemImage: "trash", role: .destructive) { hostPendingDeletion = host }
-                    .keyboardShortcut(.sidebarDelete)
-            }
+        if ids.isEmpty {
+            return [
+                ActionMenuItem("New Host…", symbol: "plus") { newHost = NewHostRequest(folderID: nil) },
+                ActionMenuItem("New Folder…", symbol: "folder.badge.plus") { folderEditor = .init(folder: nil, parent: nil) },
+            ]
         }
-        .labelStyle(.titleAndIcon)
+        if chosen.isEmpty, chosenFolders.count == 1, let folder = chosenFolders.first {
+            let colours: [NSMenuItem] = [ActionMenuItem("None") { setColor(nil, of: folder) }, .separator()]
+                + NodeColor.allCases.map { color in ActionMenuItem(color.displayName) { setColor(color, of: folder) } }
+            return [
+                ActionMenuItem("New Host", symbol: "plus", shortcut: .newHost) { newHost = NewHostRequest(folderID: folder.id) },
+                ActionMenuItem("New Subfolder…", symbol: "folder.badge.plus", shortcut: .newFolder) {
+                    folderEditor = .init(folder: nil, parent: folder)
+                },
+                ActionMenuItem("Rename…", symbol: "pencil", shortcut: .sidebarRename) { folderEditor = .init(folder: folder, parent: nil) },
+                moveMenu(hosts: [], folders: [folder]),
+                .submenu("Colour", symbol: "paintpalette", items: colours),
+                .separator(),
+                ActionMenuItem("Delete…", symbol: "trash", shortcut: .sidebarDelete) { folderPendingDeletion = folder },
+            ]
+        }
+        if !chosenFolders.isEmpty {
+            // Several folders, or folders and hosts together: all that applies to the lot is moving them.
+            return [moveMenu(hosts: chosen, folders: chosenFolders)]
+        }
+        if chosen.count > 1 {
+            var items: [NSMenuItem] = [
+                ActionMenuItem("Connect \(chosen.count) Hosts", symbol: "bolt.fill", shortcut: .sidebarConnect) { chosen.forEach(connect) },
+            ]
+            if chosen.count == 2 {
+                items.append(ActionMenuItem("SFTP \(chosen.count)", symbol: "folder.badge.gearshape", shortcut: .sidebarSFTP) {
+                    app.openFiles(for: chosen)
+                })
+            }
+            items += [
+                ActionMenuItem("Edit \(chosen.count) Hosts…", symbol: "pencil", shortcut: .sidebarEdit) {
+                    selectedHostIDs = ids
+                    isBulkEditing = true
+                },
+                ActionMenuItem("Duplicate \(chosen.count) Hosts", symbol: "plus.square.on.square", shortcut: .sidebarDuplicate) {
+                    duplicate(chosen)
+                },
+                moveMenu(hosts: chosen, folders: []),
+                favouriteItem(chosen),
+            ]
+            return items
+        }
+        guard let host = chosen.first else { return [] }
+        var items: [NSMenuItem] = [
+            ActionMenuItem("Connect", symbol: "bolt.fill", shortcut: .sidebarConnect) { connect(host) },
+            ActionMenuItem("SFTP", symbol: "folder", shortcut: .sidebarSFTP) { app.openFiles(for: [host]) },
+            ActionMenuItem("Edit…", symbol: "pencil", shortcut: .sidebarEdit) { editingHost = host },
+        ]
+        // A host with no open session can still say how its last connection went.
+        if let log = app.lastConnectionLogs[host.id], !app.sessions.contains(where: { $0.hostID == host.id }) {
+            items.append(ActionMenuItem("Show Last Connection Log", symbol: "list.bullet.rectangle") { savedLog = log })
+        }
+        items += [
+            ActionMenuItem("Duplicate", symbol: "plus.square.on.square", shortcut: .sidebarDuplicate) { duplicate([host]) },
+            moveMenu(hosts: [host], folders: []),
+            favouriteItem([host]),
+            .separator(),
+            ActionMenuItem("Delete…", symbol: "trash", shortcut: .sidebarDelete) { hostPendingDeletion = host },
+        ]
+        return items
     }
 
     @ViewBuilder
@@ -515,30 +523,6 @@ struct ContentView: View {
         sidebarTab = tab
     }
 
-    /// A double click on a folder's row opens or closes it. Nothing while searching: every folder with a match
-    /// is then open.
-    private func toggleFolder(_ id: UUID) {
-        guard sidebarTab == .hosts, searchQuery.isEmpty, let row = treeRow(id, in: tree), row.node.isFolder else { return }
-        var collapsed = collapsedFolders.wrappedValue
-        if collapsed.contains(id) {
-            collapsed.remove(id)
-        } else {
-            collapsed.insert(id)
-            // Closing a folder also closes the folders inside it (Settings ▸ Behaviour), so opening it again
-            // shows them closed.
-            if collapsesSubfolders { collapsed.formUnion(row.descendantFolderIDs) }
-        }
-        collapsedFolders.wrappedValue = collapsed
-    }
-
-    private func treeRow(_ id: UUID, in rows: [NodeTree.Row]) -> NodeTree.Row? {
-        for row in rows {
-            if row.id == id { return row }
-            if let found = treeRow(id, in: row.children) { return found }
-        }
-        return nil
-    }
-
     private func revealCreatedItems(_ ids: Set<UUID>) {
         // A filter or a collapsed ancestor must not hide a new item after leaving a flat tab.
         searchText = ""
@@ -558,15 +542,29 @@ struct ContentView: View {
         selectedHostIDs = ids
     }
 
-    private func favouriteButton(_ chosen: [SSHHost]) -> some View {
+    private func favouriteItem(_ chosen: [SSHHost]) -> NSMenuItem {
         let adds = SidebarActions.favouriteAdds(chosen)
-        return Button(SidebarActions.favouriteTitle(count: chosen.count, adds: adds), systemImage: adds ? "star" : "star.slash") {
+        return ActionMenuItem(SidebarActions.favouriteTitle(count: chosen.count, adds: adds), symbol: adds ? "star" : "star.slash") {
             setFavourite(chosen, adds)
         }
     }
 
-    private func moveMenu(hosts moving: [SSHHost], folders movingFolders: [TreeNode]) -> some View {
-        MoveToMenu(folders: folders, moving: movingFolders) { move(hosts: moving, folders: movingFolders, to: $0) }
+    private func moveMenu(hosts moving: [SSHHost], folders movingFolders: [TreeNode]) -> NSMenuItem {
+        MoveToMenuItems.item(folders: folders, moving: movingFolders) { move(hosts: moving, folders: movingFolders, to: $0) }
+    }
+
+    /// A host or folder renamed in place in the sidebar. A host with no name shows its address.
+    private func rename(_ id: UUID, to name: String) {
+        if let host = hosts.first(where: { $0.id == id }) {
+            guard host.name != name else { return }
+            host.name = name
+        } else if let folder = folders.first(where: { $0.id == id }) {
+            guard !name.isEmpty, folder.name != name else { return }
+            folder.name = name
+        } else {
+            return
+        }
+        modelContext.saveLogged()
     }
 
     private func move(hosts moving: [SSHHost], folders movingFolders: [TreeNode], to destination: TreeNode?) {
@@ -584,45 +582,26 @@ struct ContentView: View {
 
     /// Dragging rows to rearrange them: only in Custom Order, and not while the filter hides rows, since a
     /// filtered row's place among the rows shown is not its place in its folder.
-    private var reordering: SidebarReordering? {
-        guard hostOrder.allowsReordering, searchQuery.isEmpty, sidebarTab == .hosts else { return nil }
-        return SidebarReordering(
-            move: { draggedIDs, target, position, targetIsOpen in
-                let dragged = draggedNodes(draggedIDs)
-                guard NodeReordering.move(dragged, to: target, position: position, targetIsOpen: targetIsOpen, in: nodes)
-                else { return }
-                didReorder()
-                // Show where they went.
-                if position == .inside { collapsedFolders.wrappedValue.remove(target.id) }
-            },
-            moveToTopLevel: { draggedIDs in
-                guard NodeReordering.moveToTopLevel(draggedNodes(draggedIDs), in: nodes) else { return }
-                didReorder()
-            },
-            rowAbove: { rowID in
-                let shown = visibleRowIDs(tree)
-                guard let index = shown.firstIndex(of: rowID), index > 0 else { return nil }
-                return shown[index - 1]
-            },
-            indicator: dropIndicator
-        )
+    private var reorderingAllowed: Bool {
+        sidebarTab == .hosts && hostOrder.allowsReordering && searchQuery.isEmpty
     }
 
-    /// The nodes of dragged rows, in the order the rows are shown (a row not shown, inside a closed folder, last).
-    private func draggedNodes(_ rowIDs: [UUID]) -> [TreeNode] {
-        let shown = visibleRowIDs(tree)
-        let wanted = Set(rowIDs)
-        let order = Dictionary(uniqueKeysWithValues: shown.enumerated().map { ($1, $0) })
-        return nodes.filter { wanted.contains($0.rowID) }
-            .sorted { (order[$0.rowID] ?? .max, $0.id.uuidString) < (order[$1.rowID] ?? .max, $1.id.uuidString) }
-    }
-
-    /// The ids of the rows the Hosts tab shows, top to bottom: the rows of folders that are open.
-    private func visibleRowIDs(_ rows: [NodeTree.Row]) -> [UUID] {
-        rows.flatMap { row -> [UUID] in
-            guard row.node.isFolder, !collapsedFolders.wrappedValue.contains(row.node.id) else { return [row.id] }
-            return [row.id] + visibleRowIDs(row.children)
+    /// Rows dropped in a new place. `rowIDs` are in the order the rows are shown.
+    private func dropRows(_ rowIDs: [UUID], _ drop: HostBrowserDrop) {
+        guard reorderingAllowed else { return }
+        func node(_ id: UUID) -> TreeNode? { nodes.first { $0.rowID == id } }
+        let dragged = rowIDs.compactMap(node)
+        let moved: Bool
+        switch drop {
+        case .above(let id): moved = node(id).map { NodeReordering.move(dragged, to: $0, position: .above, in: nodes) } ?? false
+        case .below(let id): moved = node(id).map { NodeReordering.move(dragged, to: $0, position: .below, in: nodes) } ?? false
+        case .inside(let id): moved = node(id).map { NodeReordering.move(dragged, to: $0, position: .inside, in: nodes) } ?? false
+        case .topLevelEnd: moved = NodeReordering.moveToTopLevel(dragged, in: nodes)
         }
+        guard moved else { return }
+        didReorder()
+        // Show where they went.
+        if case .inside(let id) = drop { collapsedFolders.wrappedValue.remove(id) }
     }
 
     private func didReorder() {
