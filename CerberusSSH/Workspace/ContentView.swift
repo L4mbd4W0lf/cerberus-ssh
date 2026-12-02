@@ -395,7 +395,7 @@ struct ContentView: View {
     private var browserRows: [HostBrowserRow] {
         let sessions = Dictionary(grouping: app.sessions, by: \.hostID)
         if sidebarTab == .favourites {
-            return favouriteHosts.map { .host($0, sessions: sessions[$0.id] ?? []) }
+            return favouriteHosts.filter(\.isLive).map { .host($0, sessions: sessions[$0.id] ?? []) }
         }
         return HostBrowserRow.tree(tree, sessions: sessions)
     }

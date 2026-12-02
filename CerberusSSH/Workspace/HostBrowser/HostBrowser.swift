@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import CerberusModels
+import SwiftData
 
 /// How a host's sessions are doing, as its row shows it: the most advanced state among them.
 struct HostStatus: Equatable {
@@ -81,13 +82,22 @@ struct HostBrowserRow: Equatable {
         )
     }
 
-    /// The Hosts tab's rows, from the tree.
+    /// The Hosts tab's rows, from the tree. Nodes and hosts deleted but not yet gone from the query are left out:
+    /// every row is built at once, and reading one of them traps.
     static func tree(_ rows: [NodeTree.Row], sessions: [UUID: [SessionViewModel]]) -> [HostBrowserRow] {
-        rows.map { row in
-            if let host = row.node.host { return .host(host, sessions: sessions[host.id] ?? []) }
+        rows.compactMap { row in
+            guard row.node.isLive else { return nil }
+            if let host = row.node.host {
+                return host.isLive ? .host(host, sessions: sessions[host.id] ?? []) : nil
+            }
             return .folder(row.node, children: tree(row.children, sessions: sessions))
         }
     }
+}
+
+extension PersistentModel {
+    /// Not deleted, and still in a context: safe for a row to read.
+    var isLive: Bool { !isDeleted && modelContext != nil }
 }
 
 extension SSHHost {
