@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 extension UTType {
     /// A sidebar row being dragged (Custom Order; see ``HostBrowserController``). Declared in Info.plist.
-    nonisolated static let sidebarNode = UTType(exportedAs: "com.cerberusssh.sidebar-node", conformingTo: .data)
+    nonisolated static let sidebarNode = UTType(exportedAs: "com.mythicalsoft.CerberusSSH.sidebar-node", conformingTo: .data)
 }
 
 /// The box round a row that a drop would go into: a folder in a file pane.

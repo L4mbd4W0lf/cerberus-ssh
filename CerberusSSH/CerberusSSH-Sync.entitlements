@@ -8,6 +8,7 @@
 	<true/>
 	<key>keychain-access-groups</key>
 	<array>
+		<string>$(AppIdentifierPrefix)com.mythicalsoft.CerberusSSH</string>
 		<string>$(AppIdentifierPrefix)com.cerberusssh</string>
 	</array>
 </dict>

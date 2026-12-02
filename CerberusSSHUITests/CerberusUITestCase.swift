@@ -84,7 +84,7 @@ enum SharedApp {
     /// the app now and say where it is.
     private static func sampleWedgedApp() {
         guard isRunning else { return }
-        guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.cerberusssh.uitest").first?.processIdentifier else { return }
+        guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.mythicalsoft.CerberusSSH.uitest").first?.processIdentifier else { return }
         let path = "/tmp/cerberus-reset-wedge-\(Int(Date().timeIntervalSince1970)).txt"
         let sample = Process()
         sample.executableURL = URL(fileURLWithPath: "/usr/bin/sample")

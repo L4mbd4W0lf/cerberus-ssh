@@ -218,7 +218,7 @@ final class LiveWorkspaceTests: CerberusUITestCase {
         app.dialogs.firstMatch.buttons["Quit"].click()
         // (The process is the better witness: the test's own view of the app's state can lag behind a quit.)
         eventually("the app did not quit", timeout: 20) {
-            app.state == .notRunning || NSRunningApplication.runningApplications(withBundleIdentifier: "com.cerberusssh.uitest").isEmpty
+            app.state == .notRunning || NSRunningApplication.runningApplications(withBundleIdentifier: "com.mythicalsoft.CerberusSSH.uitest").isEmpty
         }
     }
 }

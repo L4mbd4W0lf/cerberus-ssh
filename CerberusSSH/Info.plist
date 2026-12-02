@@ -12,7 +12,7 @@
 			<key>UTTypeDescription</key>
 			<string>CerberusSSH tab</string>
 			<key>UTTypeIdentifier</key>
-			<string>com.cerberusssh.tab</string>
+			<string>com.mythicalsoft.CerberusSSH.tab</string>
 		</dict>
 		<dict>
 			<key>UTTypeConformsTo</key>
@@ -24,7 +24,7 @@
 			<key>UTTypeIcons</key>
 			<dict/>
 			<key>UTTypeIdentifier</key>
-			<string>com.cerberusssh.pane-item</string>
+			<string>com.mythicalsoft.CerberusSSH.pane-item</string>
 			<key>UTTypeTagSpecification</key>
 			<dict/>
 		</dict>
@@ -36,7 +36,7 @@
 			<key>UTTypeDescription</key>
 			<string>CerberusSSH sidebar row</string>
 			<key>UTTypeIdentifier</key>
-			<string>com.cerberusssh.sidebar-node</string>
+			<string>com.mythicalsoft.CerberusSSH.sidebar-node</string>
 		</dict>
 	</array>
 </dict>

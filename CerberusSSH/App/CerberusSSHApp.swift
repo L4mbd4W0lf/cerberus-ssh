@@ -75,9 +75,10 @@ struct CerberusSSHApp: App {
         // Starts from a fresh install: deletes the store and the vault key before launch.
         if CommandLine.arguments.contains("--reset-data") {
             CerberusSchema.deleteLocalStoreFiles()
-            do { try KeychainDataKeyStore().deleteKey() } catch { CerberusLog.caught(error, note: "deleting the vault key for --reset-data") }
+            do { try KeychainDataKeyStore.app.deleteKey() } catch { CerberusLog.caught(error, note: "deleting the vault key for --reset-data") }
         }
         #endif
+        if !UITesting.isActive { LegacyPreferences.importIfNeeded() }
         // The UI-test build starts from empty preferences every time, so one test cannot leave
         // something (a "first launch already offered", a backup folder) for the next. This is the
         // app's own domain (the bundle id ends in ".uitest"), never the real app's.

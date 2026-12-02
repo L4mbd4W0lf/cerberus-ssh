@@ -88,7 +88,7 @@ struct AdvancedSettings: View {
                         .textSelection(.enabled)
                 }
                 LabeledContent("Vault key") {
-                    Text("Keychain · com.cerberusssh.vault")
+                    Text("Keychain · \(KeychainDataKeyStore.defaultService)")
                         .font(.system(.caption, design: .monospaced))
                 }
                 Text(

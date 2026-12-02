@@ -127,7 +127,7 @@ struct TabBar: View {
 /// the desktop, so the type must stay private. The tab being dragged is found through
 /// ``AppModel/draggingTabID``; the data itself is never read.
 enum TabDrag {
-    static let identifier = "com.cerberusssh.tab"
+    static let identifier = "com.mythicalsoft.CerberusSSH.tab"
     static let type = UTType(exportedAs: identifier, conformingTo: .item)
 
     /// Reads (and ignores) what a drop carries. A drop whose data is never asked for leaves the system waiting for

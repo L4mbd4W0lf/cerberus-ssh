@@ -147,7 +147,7 @@ final class AppModel {
     var lastGateApproval: Date?
 
     /// Where a backup passphrase is kept, if the user chose to remember one.
-    let exportPassphrases: any ExportPassphraseStore = UITesting.isActive ? InMemoryExportPassphraseStore() : KeychainExportPassphraseStore()
+    let exportPassphrases: any ExportPassphraseStore = UITesting.isActive ? InMemoryExportPassphraseStore() : KeychainExportPassphraseStore.app
 
     /// Binds the model to the window's store. Called once, from the root view.
     func configure(context: ModelContext) {

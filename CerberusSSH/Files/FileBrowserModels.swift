@@ -541,7 +541,7 @@ final class FileTabModel: Identifiable {
 
     /// The type a row dragged inside this tab carries, so such a drag is told from a file dragged in
     /// from Finder, whose provider names the file's own type (markdown, a PDF, anything).
-    nonisolated static let paneItemType = UTType(exportedAs: "com.cerberusssh.pane-item")
+    nonisolated static let paneItemType = UTType(exportedAs: "com.mythicalsoft.CerberusSSH.pane-item")
 
     /// Whether the rows being dragged may be let go on `folder` of `destination`. Within one place (the same Mac, the
     /// same server) they may not go into the folder they are already in, nor a folder into itself or one of its own

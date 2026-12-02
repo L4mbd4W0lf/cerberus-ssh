@@ -44,7 +44,7 @@ final class FilesTests: CerberusUITestCase {
         for isDown in [true, false] {
             let event = CGEvent(keyboardEventSource: source, virtualKey: 125, keyDown: isDown)
             event?.flags = [.maskCommand, .maskNumericPad, .maskSecondaryFn]
-            if let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.cerberusssh.uitest").first?.processIdentifier {
+            if let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.mythicalsoft.CerberusSSH.uitest").first?.processIdentifier {
                 event?.postToPid(pid)
             } else {
                 event?.post(tap: .cghidEventTap)
