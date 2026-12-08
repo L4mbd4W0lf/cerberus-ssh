@@ -2,6 +2,8 @@
 
 A native macOS SSH client, written in Swift and SwiftUI. It keeps everything on your Mac: your hosts, saved logins and keys are stored locally and sealed with a key held in the Keychain, and there is an encrypted backup you control. There is no account, no cloud service and no telemetry.
 
+CerberusSSH is fully open source under the Apache License 2.0: the interface, the vault, the SSH engine and the terminal are all in this repository, and the app you download is built from it.
+
 **Who it is for:** advanced computer users, people who already know SSH and work quickly. It favours speed and the keyboard over hand-holding.
 
 ## What it does
@@ -138,6 +140,6 @@ Secrets are sealed with AES-GCM under a data key kept in the Keychain (this devi
 
 ## Licence
 
-The interface in this repository is under the Apache License 2.0. Copyright 2026 L4mbd4W0lf. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+Everything in this repository is under the Apache License 2.0: the interface and the `CerberusKit` package (the vault, the SSH engine and the terminal). Copyright 2026 L4mbd4W0lf. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
 
-CerberusSSH includes the work of others under their own licences (swift-nio-ssh, swift-nio, swift-crypto, SwiftTerm and others), listed with their notices in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The modified copy of swift-nio-ssh is Apache-2.0 too; what was changed is in `THIRD_PARTY_NOTICES.md`. Apache-2.0 covers the interface in this repository. The package it builds against is not part of this licence.
+CerberusSSH includes the work of others under their own licences (swift-nio-ssh, swift-nio, swift-crypto, SwiftTerm and others), listed with their notices in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The modified copy of swift-nio-ssh, in `CerberusKit/Vendor/swift-nio-ssh`, is Apache-2.0 too; what was changed is in `THIRD_PARTY_NOTICES.md`.
