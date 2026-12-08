@@ -179,7 +179,7 @@
 			mainGroup = D52455D3307FA86A00E241BB;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				CB0000000000000000CC0001 /* XCLocalSwiftPackageReference "../cerberus-ssh-kit" */,
+				CB0000000000000000CC0001 /* XCLocalSwiftPackageReference "CerberusKit" */,
 				D5B5893D30A5131700AEC32A /* XCRemoteSwiftPackageReference "swiftui-introspect" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -213,8 +213,8 @@
 			name = "Check no local execution";
 			shellPath = /bin/bash;
 			shellScript = (
-				"# The check lives in the private kit repository, cloned beside this one; without it the step is skipped.",
-				"check=\"$SRCROOT/../cerberus-ssh-kit/Scripts/check-no-local-exec.sh\"",
+				"# The check lives in the private build repository, cloned beside this one; without it the step is skipped.",
+				"check=\"$SRCROOT/../cerberus-ssh-build/Scripts/check-no-local-exec.sh\"",
 				"[ -x \"$check\" ] && \"$check\" || [ ! -x \"$check\" ]",
 				"",
 			);
@@ -796,9 +796,9 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		CB0000000000000000CC0001 /* XCLocalSwiftPackageReference "../cerberus-ssh-kit" */ = {
+		CB0000000000000000CC0001 /* XCLocalSwiftPackageReference "CerberusKit" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = "../cerberus-ssh-kit";
+			relativePath = CerberusKit;
 		};
 /* End XCLocalSwiftPackageReference section */
 

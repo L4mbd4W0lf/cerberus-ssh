@@ -34,7 +34,7 @@
             ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
             <ActionContent
                title = "Start the test sshd"
-               scriptText = "s=&quot;$SRCROOT/../cerberus-ssh-kit/Scripts/uitest-sshd.sh&quot;&#10;[ -x &quot;$s&quot; ] &amp;&amp; &quot;$s&quot; start&#10;exit 0&#10;"
+               scriptText = "s=&quot;$SRCROOT/../cerberus-ssh-build/Scripts/uitest-sshd.sh&quot;&#10;[ -x &quot;$s&quot; ] &amp;&amp; &quot;$s&quot; start&#10;exit 0&#10;"
                shellToInvoke = "/bin/bash">
                <EnvironmentBuildable>
                   <BuildableReference
@@ -53,7 +53,7 @@
             ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
             <ActionContent
                title = "Stop the test sshd"
-               scriptText = "s=&quot;$SRCROOT/../cerberus-ssh-kit/Scripts/uitest-sshd.sh&quot;&#10;[ -x &quot;$s&quot; ] &amp;&amp; &quot;$s&quot; stop&#10;exit 0&#10;"
+               scriptText = "s=&quot;$SRCROOT/../cerberus-ssh-build/Scripts/uitest-sshd.sh&quot;&#10;[ -x &quot;$s&quot; ] &amp;&amp; &quot;$s&quot; stop&#10;exit 0&#10;"
                shellToInvoke = "/bin/bash">
                <EnvironmentBuildable>
                   <BuildableReference

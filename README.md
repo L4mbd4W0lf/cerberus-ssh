@@ -95,11 +95,10 @@ Your hosts, keys and settings are not touched by any of this: they live in your 
 
 ## Building
 
-The interface in this repository builds against a Swift package (the vault, SSH engine and terminal) that is kept in a separate, private repository, so the app cannot be built from this repository alone. With access to both, clone them side by side in any folder:
+Everything the app is built from is in this repository. Clone it:
 
 ```
 git clone git@github.com:L4mbd4W0lf/cerberus-ssh.git
-git clone git@github.com:L4mbd4W0lf/cerberus-ssh-kit.git
 ```
 
 then open `cerberus-ssh/CerberusSSH.xcodeproj` (Product ▸ Run), or:
@@ -108,9 +107,9 @@ then open `cerberus-ssh/CerberusSSH.xcodeproj` (Product ▸ Run), or:
 xcodebuild -project CerberusSSH.xcodeproj -scheme CerberusSSH -configuration Debug build
 ```
 
-The project finds the package at `../cerberus-ssh-kit`. Signing is automatic with the team set in the project; change `DEVELOPMENT_TEAM` to yours to build it yourself. The app is not sandboxed, which it needs to reach arbitrary hosts and read the keys you point it at.
+The vault, SSH engine and terminal are the `CerberusKit` Swift package in [`CerberusKit/`](CerberusKit); the project uses it as a local package. Signing is automatic with the team set in the project; change `DEVELOPMENT_TEAM` to yours to build it yourself. The app is not sandboxed, which it needs to reach arbitrary hosts and read the keys you point it at.
 
-The tests, the performance gate and the release scripts are in the kit repository.
+Run the package's tests with `swift test` in `CerberusKit/`. The UI tests that connect to a server need a throwaway test sshd that the maintainer's build tooling starts; without it they skip themselves and say why.
 
 ## Version numbers
 
@@ -121,11 +120,11 @@ Versions are `major.minor.patch`, with the major number 0 until version 1. **No 
 ```
 CerberusSSH/            the app: workspace, sessions, hosts, files, settings, backup, help
 CerberusSSHUITests/     UI tests
+CerberusKit/            Swift package: models, vault, SSH engine (with SFTP and an ssh-agent client), terminal
+  Vendor/swift-nio-ssh  the modified swift-nio-ssh (see its PATCHES.md)
 ```
 
-The vault, the SSH engine (with SFTP and an ssh-agent client), the data model and the terminal view live in the separate `CerberusKit` package.
-
-The SSH is [swift-nio-ssh](https://github.com/apple/swift-nio-ssh) (modified, with additions for keyboard-interactive, RSA, older key exchange and agent-signed keys; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)); the terminal is [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). The app never starts a local process: a terminal always runs over an SSH connection (a build step enforces this in the private package).
+The SSH is [swift-nio-ssh](https://github.com/apple/swift-nio-ssh) (modified, with additions for keyboard-interactive, RSA, older key exchange and agent-signed keys; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)); the terminal is [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). The app never starts a local process: a terminal always runs over an SSH connection (a check in the maintainer's build enforces this).
 
 ## What is not built
 

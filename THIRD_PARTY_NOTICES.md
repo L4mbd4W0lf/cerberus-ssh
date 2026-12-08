@@ -21,7 +21,7 @@ The versions are those the app was built with when this file was written.
 
 ## swift-nio-ssh: changes made (Apache-2.0)
 
-The copy of swift-nio-ssh 0.15.0 (upstream commit `3ec2814`) built into CerberusSSH is modified. Upstream's licence is Apache-2.0; its own `NOTICE` and the notices below apply. The changes are additive and, apart from RSA host-key checking, client side only:
+The copy of swift-nio-ssh 0.15.0 (upstream commit `3ec2814`) built into CerberusSSH, in `CerberusKit/Vendor/swift-nio-ssh` (with its `LICENSE.txt` and, in `PATCHES.md`, the details of each change), is modified. Upstream's licence is Apache-2.0; its own `NOTICE` and the notices below apply. The changes are additive and, apart from RSA host-key checking, client side only:
 
 1. **Keyboard-interactive authentication** (RFC 4256) for one-time-code logins: new user-auth info request/response messages, a keyboard-interactive offer, and a delegate method with a failing default.
 2. **RSA** user keys and host keys (`rsa-sha2-512`, `rsa-sha2-256`, and SHA-1 `ssh-rsa` offered last), using `_CryptoExtras` from swift-crypto.

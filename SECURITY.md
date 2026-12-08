@@ -20,7 +20,7 @@ CerberusSSH is in pre-release. Fixes go into the next release only; older versio
 
 ## Scope
 
-This repository is the interface. The vault, the SSH engine and the terminal are in a separate, private package, but report problems in them here too: the report reaches the same person.
+This repository holds the whole app: the interface, and the vault, SSH engine and terminal in the `CerberusKit` package.
 
 Some things are deliberate, not vulnerabilities:
 
