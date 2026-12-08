@@ -7,10 +7,10 @@ import CerberusSSHCore
 
 /// The performance gate's side inside the app, compiled into the "Perf" build
 /// configuration only: an optimised build with the test hooks, because a debug build measures the
-/// wrong thing. The performance-gate script starts it with a scenario naming a host, a number of sessions
+/// wrong thing. The performance gate starts it with a scenario naming a host, a number of sessions
 /// and a command; this opens that many sessions (each in its own tab), types the command into all of
 /// them so each floods its terminal, and then, every ten seconds, writes one line to the log with what
-/// the script judges: sessions still live, bytes received, memory, and the longest the main thread has
+/// the gate judges: sessions still live, bytes received, memory, and the longest the main thread has
 /// been unresponsive.
 @MainActor
 enum PerfGate {

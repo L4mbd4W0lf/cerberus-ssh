@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- CerberusSSH app icon, simplified for the 16-pixel size only (Scripts/make-icon.sh uses it there). At that size the
+  <!-- CerberusSSH app icon, simplified for the 16-pixel size only. At that size the
        three heads and the prompt of AppIcon.svg run together into one blob, so this keeps what survives: one large pale
        head with two bold amber eyes, on the same dark rounded square. -->
   <defs>

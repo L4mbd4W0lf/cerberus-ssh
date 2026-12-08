@@ -2,8 +2,8 @@ import XCTest
 
 /// Not a test of behaviour: takes the pictures the README shows, in light and dark, of the demo catalogue (the
 /// `readme` seed: demo hosts, folders and forwards, two hosts that really connect to the test `sshd` and show the
-/// address they would have). Each picture is attached to the test result as `readme-<name>-<light|dark>`; a script
-/// beside the other test scripts runs this class and copies them into `screenshots/`.
+/// address they would have). Each picture is attached to the test result as `readme-<name>-<light|dark>`, from where
+/// they are copied into `screenshots/`.
 ///
 /// What the terminals show is typed into them here, in a temporary folder on the server, with a demo prompt, so
 /// nothing of the Mac running the tests (its user, its files) is in a picture.

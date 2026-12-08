@@ -4,8 +4,8 @@ import Darwin
 /// The throwaway `sshd` the live UI tests connect to.
 ///
 /// A UI-test bundle runs in a sandbox that may not listen on a port, and neither may anything it
-/// starts, so the server is started from outside by the test-sshd script, which the shared
-/// scheme runs before the tests and after them. This reads what the script left behind.
+/// starts, so the server is started from outside the bundle before the tests. This reads what
+/// was left behind for them.
 final class UITestSSHD {
     static let directory = URL(fileURLWithPath: "/tmp/cerberus-uitest-sshd")
 
@@ -19,9 +19,9 @@ final class UITestSSHD {
     let otherKeyLine: String
     let userName: String
     /// The container with a one-time-code server (and a plain one behind it), if Docker and its image
-    /// were there when the script ran.
+    /// were there when the server was started.
     let totp: TOTPServer?
-    /// The second server, which offers SFTP (and runs no forced command), when the script started it.
+    /// The second server, which offers SFTP (and runs no forced command), when it was started.
     let sftpPort: Int?
 
     struct TOTPServer {
@@ -31,7 +31,7 @@ final class UITestSSHD {
         let hostKeyLine: String
     }
 
-    /// `nil` when the script did not start a server (it was not run, or this Mac has no `sshd`),
+    /// `nil` when no server was started (nothing started one, or this Mac has no `sshd`),
     /// or the server is not answering.
     static func connect() -> UITestSSHD? {
         guard let text = try? String(contentsOf: directory.appendingPathComponent("server.env"), encoding: .utf8) else { return nil }
@@ -64,7 +64,7 @@ final class UITestSSHD {
     }
 
     /// How many sessions the server is running right now. Each session leaves a file in `sessions/`
-    /// while it lives (see the script), so this is how a test tells whether the app really closed a
+    /// while it lives, so this is how a test tells whether the app really closed a
     /// connection, not just hid it.
     func liveSessions() -> Int { sessionIDs().count }
 

@@ -32,7 +32,7 @@ When the folder is not there:
 
 Checks:
 
-- [ ] `Scripts/check-no-local-exec.sh` still passes (a `launchd` agent is not the terminal running a local process, but run it).
+- [ ] The no-local-execution check still passes (a `launchd` agent is not the terminal running a local process, but run it).
 - [ ] `AutoBackupTests` drive the in-app schedule today; give UI tests a way to trigger the headless run (or keep an in-app trigger for tests only).
 - [ ] Unit tests for the pending-backup move and retention, including the folder coming back mid-move.
 - [ ] README and release notes: the background item, where pending backups are kept, and that they include secrets sealed with the backup passphrase.
@@ -183,13 +183,13 @@ Where things are now: SwiftTerm is pinned exactly in the kit (`Package.swift`, 1
 Find out first:
 
 - [ ] What libghostty offers today: its API, licence, how stable it is, and how it is built (Zig) and linked into a Swift package and a signed, notarised app.
-- [ ] That it can be fed bytes from our own SSH channel and send keystrokes back, with no local process or pty. The app must never start a local process (`Scripts/check-no-local-exec.sh`).
+- [ ] That it can be fed bytes from our own SSH channel and send keystrokes back, with no local process or pty. The app must never start a local process.
 - [ ] What it would give: speed, rendering quality (Metal), correctness of escape sequences, ligatures (SwiftTerm cannot join them), and accessibility (VoiceOver reading the screen).
 - [ ] What it would cost: build complexity, app size, and release risk.
 
 The spike:
 
-- [ ] A live session rendered by libghostty next to SwiftTerm, behind a debug switch, to compare by eye and with `Scripts/perf-gate.sh`.
+- [ ] A live session rendered by libghostty next to SwiftTerm, behind a debug switch, to compare by eye and with the performance gate.
 
 What would have to be rebuilt on it, if the answer is yes:
 

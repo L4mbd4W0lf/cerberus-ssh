@@ -128,7 +128,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = D52455E9307FA86B00E241BB /* Build configuration list for PBXNativeTarget "CerberusSSH" */;
 			buildPhases = (
-				CB0000000000000000DD0001 /* Check no local execution */,
 				D52455D8307FA86A00E241BB /* Sources */,
 				D52455D9307FA86A00E241BB /* Frameworks */,
 				D52455DA307FA86A00E241BB /* Resources */,
@@ -205,21 +204,6 @@
 			);
 		};
 /* End PBXResourcesBuildPhase section */
-
-/* Begin PBXShellScriptBuildPhase section */
-		CB0000000000000000DD0001 /* Check no local execution */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			name = "Check no local execution";
-			shellPath = /bin/bash;
-			shellScript = (
-				"# The check lives in the private build repository, cloned beside this one; without it the step is skipped.",
-				"check=\"$SRCROOT/../cerberus-ssh-build/Scripts/check-no-local-exec.sh\"",
-				"[ -x \"$check\" ] && \"$check\" || [ ! -x \"$check\" ]",
-				"",
-			);
-		};
-/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		CB0000000000000000EE0004 /* Sources */ = {

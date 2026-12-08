@@ -12,7 +12,7 @@ The app requires macOS 26 or later and the project currently targets Xcode 27 / 
 
 This repository is public and holds the whole app: the interface and the `CerberusKit` Swift package (vault, SSH engine, data models, terminal) in `CerberusKit/`.
 
-The build, test, release and maintenance scripts are kept in a separate private repository, `cerberus-ssh-build`, cloned beside this one; the project calls two of them (`check-no-local-exec.sh` as a build phase, `uitest-sshd.sh` as the UI test scheme's pre- and post-actions) at `../cerberus-ssh-build/Scripts/` and skips them when that folder is not there. Keep anything private out of this repository: no scripts from the build repository, no private notes, no credentials, signing details beyond what the project already needs, or host data. A change may need a commit in each repository; note the pairing in the commit messages.
+The build, test, release and maintenance tooling is kept outside this repository. Keep anything private out of it: no build tooling, no private notes, no credentials, signing details beyond what the project already needs, or host data. A change may need a commit in each repository; note the pairing in the commit messages.
 
 ## Repository map
 
@@ -29,13 +29,12 @@ The build, test, release and maintenance scripts are kept in a separate private 
 
 - Build the app: `xcodebuild -project CerberusSSH.xcodeproj -scheme CerberusSSH -configuration Debug build`
 - Run the package tests: `swift test` in `CerberusKit/`.
-- With the private build repository beside this one, run the other checks from it: `Scripts/uitest.sh quick` (also `offline`, `live`, `full`) for the UI tests, `Scripts/check-no-local-exec.sh` for the SSH-only invariant, and `Scripts/perf-gate.sh` (`--seconds 100` for a shorter run).
 
 Choose the narrowest relevant verification for a change, and report what was run and any limitations. UI tests and the performance gate can be slow and may require a suitable macOS/Xcode environment.
 
 ## Product and security constraints
 
-- The terminal must always use an SSH channel. Do not add local shell or process execution; `Scripts/check-no-local-exec.sh` (in the private build repository) enforces this invariant.
+- The terminal must always use an SSH channel. Do not add local shell or process execution.
 - Do not add telemetry, accounts, cloud sync, or remote storage. User data is intended to remain on the Mac, except for explicit SSH connections and user-directed backups.
 - Protect passwords, private keys, vault data, and session logs. Avoid logging secrets or exposing them in errors, diagnostics, previews, fixtures, or tests. Follow the existing Keychain, encryption, and secret-wiping patterns.
 - Preserve strict host-key verification behavior: a changed host key must block a connection. Do not weaken cryptographic defaults or silently downgrade algorithms; compatibility changes must follow the existing negotiation behavior.

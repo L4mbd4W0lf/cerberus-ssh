@@ -29,44 +29,6 @@
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES"
       shouldAutocreateTestPlan = "YES">
-      <PreActions>
-         <ExecutionAction
-            ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
-            <ActionContent
-               title = "Start the test sshd"
-               scriptText = "s=&quot;$SRCROOT/../cerberus-ssh-build/Scripts/uitest-sshd.sh&quot;&#10;[ -x &quot;$s&quot; ] &amp;&amp; &quot;$s&quot; start&#10;exit 0&#10;"
-               shellToInvoke = "/bin/bash">
-               <EnvironmentBuildable>
-                  <BuildableReference
-                     BuildableIdentifier = "primary"
-                     BlueprintIdentifier = "D52455DB307FA86A00E241BB"
-                     BuildableName = "CerberusSSH.app"
-                     BlueprintName = "CerberusSSH"
-                     ReferencedContainer = "container:CerberusSSH.xcodeproj">
-                  </BuildableReference>
-               </EnvironmentBuildable>
-            </ActionContent>
-         </ExecutionAction>
-      </PreActions>
-      <PostActions>
-         <ExecutionAction
-            ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
-            <ActionContent
-               title = "Stop the test sshd"
-               scriptText = "s=&quot;$SRCROOT/../cerberus-ssh-build/Scripts/uitest-sshd.sh&quot;&#10;[ -x &quot;$s&quot; ] &amp;&amp; &quot;$s&quot; stop&#10;exit 0&#10;"
-               shellToInvoke = "/bin/bash">
-               <EnvironmentBuildable>
-                  <BuildableReference
-                     BuildableIdentifier = "primary"
-                     BlueprintIdentifier = "D52455DB307FA86A00E241BB"
-                     BuildableName = "CerberusSSH.app"
-                     BlueprintName = "CerberusSSH"
-                     ReferencedContainer = "container:CerberusSSH.xcodeproj">
-                  </BuildableReference>
-               </EnvironmentBuildable>
-            </ActionContent>
-         </ExecutionAction>
-      </PostActions>
       <Testables>
          <TestableReference
             skipped = "NO">
