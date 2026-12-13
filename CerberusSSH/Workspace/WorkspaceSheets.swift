@@ -68,7 +68,6 @@ struct FolderEditorSheet: View {
 struct WorkspaceCommands: Commands {
     let app: AppModel
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
     @AppStorage(ConnectionLogSettings.key) private var logLevel = 0
     @AppStorage(FileTabModel.copyOwnershipKey) private var copyOwnership = false
     @AppStorage(BehaviourSettings.hostOrderKey) private var hostOrder = HostSortOrder.default
@@ -84,7 +83,13 @@ struct WorkspaceCommands: Commands {
 
         // The app menu's "About CerberusSSH": Settings ▸ About, with the libraries and the licences.
         CommandGroup(replacing: .appInfo) {
-            Button("About CerberusSSH") { app.settingsTab = .about; openSettings() }
+            Button("About CerberusSSH") { app.openSettings(.about) }
+        }
+
+        // Settings is not a SwiftUI scene (see SettingsWindowController), so its menu item is made here.
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings…") { app.openSettings() }
+                .keyboardShortcut(",", modifiers: .command)
         }
 
         CommandGroup(replacing: .newItem) {
@@ -195,12 +200,10 @@ struct WorkspaceCommands: Commands {
                 Button("Import Keys from ~/.ssh…", systemImage: "square.and.arrow.down.on.square") { app.isImportingSSHFolder = true }
                 Divider()
                 Button("Show Identities", systemImage: "person.badge.key") {
-                    app.settingsTab = .identities
-                    openSettings()
+                    app.openSettings(.identities)
                 }
                 Button("Show Known Hosts", systemImage: "checkmark.shield") {
-                    app.settingsTab = .knownHosts
-                    openSettings()
+                    app.openSettings(.knownHosts)
                 }
             }
             .labelStyle(.titleAndIcon)
@@ -348,8 +351,7 @@ struct WorkspaceCommands: Commands {
                 Button("Insert Snippet…", systemImage: "text.badge.plus") { app.isShowingSnippets = true }
                     .keyboardShortcut(.snippets)
                 Button("Manage Snippets…", systemImage: "slider.horizontal.3") {
-                    app.settingsTab = .snippets
-                    openSettings()
+                    app.openSettings(.snippets)
                 }
                 Divider()
                 Button("Show Port Forwards", systemImage: "arrow.left.arrow.right") { openWindow(id: ForwardsWindowID.id) }

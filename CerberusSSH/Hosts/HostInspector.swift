@@ -14,7 +14,6 @@ struct HostInspector: View {
     @Query private var knownKeys: [KnownHostKey]
     @Environment(AppModel.self) private var app
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.openSettings) private var openSettings
     @Environment(\.openWindow) private var openWindow
 
     /// What is known about the key of `host`: trusted, not yet trusted, or revoked.
@@ -242,8 +241,7 @@ struct HostInspector: View {
             }
 
             Button("Show Known Hosts", systemImage: "checkmark.shield") {
-                app.settingsTab = .knownHosts
-                openSettings()
+                app.openSettings(.knownHosts)
             }
         }
     }

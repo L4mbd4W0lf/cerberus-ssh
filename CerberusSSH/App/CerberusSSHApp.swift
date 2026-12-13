@@ -173,13 +173,8 @@ struct CerberusSSHApp: App {
         .restorationBehavior(.disabled)
         .modelContainer(modelContainer)
 
-        Settings {
-            // No `.id(uiTestEpoch)` here: the Settings window stays open between tests. Its category is
-            // reset in the model.
-            SettingsView()
-                .environment(appModel)
-        }
-        .modelContainer(modelContainer)
+        // Settings (⌘,) is an AppKit window, not a SwiftUI scene: see SettingsWindowController. It is opened by the
+        // app menu's Settings… item (WorkspaceCommands) and by `AppModel.openSettings`.
     }
 }
 

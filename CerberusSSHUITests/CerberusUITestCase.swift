@@ -236,7 +236,7 @@ class CerberusUITestCase: XCTestCase {
         app.windows.matching(NSPredicate(format: "identifier BEGINSWITH 'SwiftUI.WindowGroup'")).firstMatch
     }
 
-    var settingsWindow: XCUIElement { app.windows["com_apple_SwiftUI_Settings_window"] }
+    var settingsWindow: XCUIElement { app.windows["settings-window"] }
 
     var sidebar: XCUIElement { mainWindow.outlines["Sidebar"] }
 

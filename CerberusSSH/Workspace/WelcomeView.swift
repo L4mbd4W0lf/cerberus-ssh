@@ -10,7 +10,6 @@ struct WelcomeView: View {
     let onConnect: (SSHHost) -> Void
 
     @Environment(AppModel.self) private var app
-    @Environment(\.openSettings) private var openSettings
 
     private var recents: [SSHHost] {
         hosts.filter { $0.lastConnectedAt != nil }
@@ -36,7 +35,7 @@ struct WelcomeView: View {
             section("Get started") {
                 row("plus", "New Host…", shortcut: nil, action: onNewHost)
                 row("magnifyingglass", "Quick Connect…", shortcut: "⌘K") { app.quickConnectRequests += 1 }
-                row("gearshape", "Settings…", shortcut: "⌘,") { openSettings() }
+                row("gearshape", "Settings…", shortcut: "⌘,") { app.openSettings() }
             }
 
             section("Manage") {
@@ -60,8 +59,7 @@ struct WelcomeView: View {
 
     /// Opens Settings on one of its tabs.
     private func showSettings(_ tab: SettingsTab) {
-        app.settingsTab = tab
-        openSettings()
+        app.openSettings(tab)
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

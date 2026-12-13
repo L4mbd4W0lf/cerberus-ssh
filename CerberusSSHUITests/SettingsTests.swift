@@ -41,6 +41,52 @@ final class SettingsTests: CerberusUITestCase {
         XCTAssertEqual(tab.frame.width, before.width, accuracy: 4)
     }
 
+    /// Back and Forward in the toolbar walk the categories shown, and choosing a new one after going back drops
+    /// what was ahead.
+    @MainActor func testBackAndForwardWalkTheCategoriesShown() {
+        launch()
+        openSettings(tab: "Backup")
+        let back = settingsWindow.toolbars.buttons["Back"]
+        let forward = settingsWindow.toolbars.buttons["Forward"]
+        wait(back, "no Back button in the toolbar")
+        wait(forward, "no Forward button in the toolbar")
+        let generate = settingsWindow.buttons["Generate…"]        // only in Keys
+        let newTheme = settingsWindow.buttons["themes-new"]       // only in Appearance
+        let export = settingsWindow.buttons["Export Backup…"]     // only in Backup
+
+        settingsTab("Keys").click()
+        wait(generate, "Keys did not open")
+        settingsTab("Appearance").click()
+        wait(newTheme, "Appearance did not open")
+        eventually("Forward is enabled with nothing ahead") { !forward.isEnabled }
+
+        back.click()
+        wait(generate, "Back did not return to Keys")
+        eventually("Forward is not enabled after going back") { forward.isEnabled }
+        back.click()
+        wait(export, "Back did not return to Backup")
+
+        forward.click()
+        wait(generate, "Forward did not go to Keys")
+
+        // A new choice after going back drops Appearance from ahead.
+        settingsTab("About").click()
+        eventually("Forward is still enabled after a new choice") { !forward.isEnabled }
+        back.click()
+        wait(generate, "Back from About did not return to Keys")
+    }
+
+    /// The Recordings category opens the Recordings window: the pane is hosted in AppKit, and must still reach the
+    /// app's SwiftUI windows.
+    @MainActor func testShowRecordingsOpensTheRecordingsWindow() {
+        launch()
+        openSettings(tab: "Recordings")
+        let show = settingsWindow.buttons["show-recordings"]
+        wait(show, "no Show Recordings button")
+        show.click()
+        wait(app.windows["Recordings"], "the Recordings window did not open")
+    }
+
     /// Clicking a column header orders the rows by it, and clicking again reverses them.
     @MainActor func testClickingAHeaderOrdersTheIdentities() {
         launch()

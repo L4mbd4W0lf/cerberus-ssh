@@ -38,25 +38,13 @@ Checks:
 - [ ] README and release notes: the background item, where pending backups are kept, and that they include secrets sealed with the backup passphrase.
 - [ ] Needs a commit in each repository (read-only store opener in the kit); note the pairing.
 
-## Build the Settings window on an AppKit split view
-
-The Settings sidebar must not collapse, and `NavigationSplitView` does not allow that. Today `SettingsView` (`CerberusSSH/Settings/SettingsView.swift`) reaches into SwiftUI's split view with SwiftUIIntrospect, sets `canCollapse` off, and watches it with key-value observing because SwiftUI turns it back on whenever the category changes (`ebd48c7`). That is a library fighting another library's internals, it only covers macOS 26 and 27, and it is the only use of SwiftUIIntrospect. Do it the way System Settings appears to: own the split view in AppKit and host the SwiftUI parts inside it.
-
-- [ ] An `NSSplitViewController` for the Settings window, with the sidebar as `NSSplitViewItem(sidebarWithViewController:)` (the real full-height glass sidebar), `canCollapse` and `canCollapseFromWindowResize` off, and a fixed width. AppKit owns it, so nothing turns collapsing back on.
-- [ ] The category list and the panes stay SwiftUI, hosted with `NSHostingController`; selection still goes through `app.settingsTab`.
-- [ ] Keep opening Settings on a given category (⌘, and the places that set `app.settingsTab`) working, and keep the window's size (880 × 600).
-- [ ] Back and forward toolbar buttons driven by a history of the categories shown (and, with search, the setting jumped to).
-- [ ] Room for the search field at the top of the sidebar (see Search in Settings below), so the two can be built together.
-- [ ] Remove `SidebarLock`, `findSplitView`, `lockSidebar`, the `.introspect` call and the `onChange` workaround, then the SwiftUIIntrospect package.
-- [ ] The UI tests that caught the collapse bug still pass, and the `settings-tab-*` identifiers still work.
-
 ## Search in Settings
 
 Add `.searchable` to `SettingsView` (`CerberusSSH/Settings/SettingsView.swift`) so people can find a setting without knowing which category it is in, as in System Settings.
 
-- [ ] A search field in the Settings window's sidebar; while there is text, the sidebar lists the matching settings (and the categories they are in) instead of only the categories.
+- [ ] A search field at the top of the Settings window's sidebar; while there is text, the sidebar lists the matching settings (and the categories they are in) instead of only the categories. The window is AppKit (`SettingsWindowController`) and the sidebar a hosted SwiftUI view (`SettingsSidebar`), so `.searchable` would not find a split view to put the field in: put a field in `SettingsSidebar` itself, above the list, or an `NSSearchField` in the sidebar's part of the toolbar.
 - [ ] An index of what can be found: each setting's label, the category (`SettingsTab`) it is in, and extra words people might search for (for example "font" for the terminal font, "passphrase" for backups). Kept next to the panes in `CerberusSSH/Settings/SettingsPanes/` so a new setting is not left out.
-- [ ] Choosing a result opens its category, scrolls to the setting and highlights it briefly.
+- [ ] Choosing a result opens its category, scrolls to the setting and highlights it briefly, and is a step in the Back and Forward history (`SettingsHistory`).
 - [ ] No results: say so, and keep the categories reachable.
 - [ ] ⌘F focuses the field. The sidebar's host filter avoids `.searchable` because ⌘F would clash with Find in the terminal (`SidebarTabs.swift`); Settings is its own window, so check that the clash does not happen there.
 - [ ] VoiceOver label and an accessibility identifier for the field, and a UI test.
