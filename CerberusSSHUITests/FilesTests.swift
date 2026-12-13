@@ -15,8 +15,38 @@ final class FilesTests: CerberusUITestCase {
         return path
     }
 
+    /// The names this test made with `unique`, so that what it leaves behind can be removed (`tearDownWithError`).
+    /// XCTest makes a new instance for each test, so this holds one test's names.
+    private var made: [String] = []
+
     /// Names are unique per test, because This Mac's pane starts in the test home, which is shared.
-    private func unique(_ stem: String) -> String { "\(stem)-\(UUID().uuidString.prefix(6))" }
+    private func unique(_ stem: String) -> String {
+        let name = "\(stem)-\(UUID().uuidString.prefix(6))"
+        made.append(name)
+        return name
+    }
+
+    /// This Mac's pane starts in the test home, which every test in the run shares, and each host's pane in a folder
+    /// of its own under it. What tests left there piled up and pushed a later test's rows below the bottom of the
+    /// pane, where a drag cannot pick them up. So each test removes what it made: every entry whose name starts with
+    /// one of its `unique` names, which takes the copies the app made of them too ("name 2.txt", "name.cerberus-part").
+    override func tearDownWithError() throws {
+        try super.tearDownWithError()
+        let hosts = testHome.appendingPathComponent("uitest-hosts")
+        let folders = [testHome] + ((try? fm.contentsOfDirectory(at: hosts, includingPropertiesForKeys: nil)) ?? [])
+        for folder in folders {
+            for entry in (try? fm.contentsOfDirectory(atPath: folder.path)) ?? [] where made.contains(where: entry.hasPrefix) {
+                try? fm.removeItem(at: folder.appendingPathComponent(entry))
+            }
+        }
+    }
+
+    /// Drags a row, which has to be in view: a drag starts where the row is drawn, so one scrolled out of its pane is
+    /// never picked up, and the test would otherwise fail later without saying why.
+    private func dragRow(_ row: XCUIElement, to destination: XCUICoordinate) {
+        XCTAssertTrue(row.isHittable, "the row to drag is out of view: \(row)")
+        drag(row, to: destination)
+    }
 
     private func put(_ text: String, at path: String) {
         try? fm.createDirectory(atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
@@ -280,7 +310,7 @@ final class FilesTests: CerberusUITestCase {
 
         wait(row(name, in: "left"))
         let target = pane("right").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-        drag(row(name, in: "left"), to: target)
+        dragRow(row(name, in: "left"), to: target)
         waitForTransfer(name)
         XCTAssertEqual(try? String(contentsOfFile: hostFolder("web-1") + "/\(name)", encoding: .utf8), "dragged")
     }
@@ -295,7 +325,7 @@ final class FilesTests: CerberusUITestCase {
 
         wait(row(name, in: "left"))
         let target = pane("right").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-        drag(row(name, in: "left"), to: target)
+        dragRow(row(name, in: "left"), to: target)
         waitForTransfer(name)
         XCTAssertEqual(try? String(contentsOfFile: hostFolder("web-1") + "/\(name)", encoding: .utf8), "dragged")
     }
@@ -453,7 +483,7 @@ final class FilesTests: CerberusUITestCase {
 
         wait(row(name, in: "left"))
         let target = pane("right").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        drag(row(name, in: "left"), to: target)
+        dragRow(row(name, in: "left"), to: target)
         waitForTransfer(name)
         XCTAssertEqual(try? String(contentsOfFile: hostFolder("web-1") + "/\(name)", encoding: .utf8), "dragged")
     }
@@ -471,7 +501,7 @@ final class FilesTests: CerberusUITestCase {
             self.row(names[2], in: "left").click()
         }
         let target = pane("right").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        drag(row(names[2], in: "left"), to: target)
+        dragRow(row(names[2], in: "left"), to: target)
         eventually("not every file arrived on the host") {
             names.allSatisfy { self.fm.fileExists(atPath: self.hostFolder("web-1") + "/\($0)") }
         }
@@ -486,7 +516,7 @@ final class FilesTests: CerberusUITestCase {
 
         // Within one place a drop on a folder is a move, done by renaming, and not a transfer: no transfers button.
         wait(row(name, in: "left")); wait(row(folder, in: "left"))
-        drag(row(name, in: "left"), to: row(folder, in: "left").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+        dragRow(row(name, in: "left"), to: row(folder, in: "left").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
         waitGone(row(name, in: "left"), "the file is still in the folder it was moved from")
         XCTAssertEqual(try? String(contentsOfFile: testHome.appendingPathComponent("\(folder)/\(name)").path, encoding: .utf8), "moved")
         XCTAssertFalse(transfersButton.exists, "a move within one place was listed as a transfer")
@@ -494,7 +524,7 @@ final class FilesTests: CerberusUITestCase {
         // Into the folder, then onto "..": back where it started.
         row(folder, in: "left").doubleClick()
         wait(row(name, in: "left"), "the folder did not open")
-        drag(row(name, in: "left"), to: row("..", in: "left").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+        dragRow(row(name, in: "left"), to: row("..", in: "left").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
         eventually("the file was not moved up onto ..") {
             self.fm.fileExists(atPath: self.testHome.appendingPathComponent(name).path)
                 && !self.fm.fileExists(atPath: self.testHome.appendingPathComponent("\(folder)/\(name)").path)
@@ -509,7 +539,7 @@ final class FilesTests: CerberusUITestCase {
         openFiles(for: "web-1")
 
         wait(row(name, in: "left")); wait(row(folder, in: "right"))
-        drag(row(name, in: "left"), to: row(folder, in: "right").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+        dragRow(row(name, in: "left"), to: row(folder, in: "right").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
         waitForTransfer(name)
         XCTAssertEqual(try? String(contentsOfFile: hostFolder("web-1") + "/\(folder)/\(name)", encoding: .utf8), "copied")
         XCTAssertFalse(fm.fileExists(atPath: hostFolder("web-1") + "/\(name)"), "it went to the pane's folder, not the one it was let go on")
