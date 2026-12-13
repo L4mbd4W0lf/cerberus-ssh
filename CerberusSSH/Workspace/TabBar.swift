@@ -290,6 +290,8 @@ struct TabButton: View {
                 Button("Rename Tab…", systemImage: "pencil") { app.selectTab(tab.id); app.renamingTabID = tab.id }
                 Button("Move Tab to New Window", systemImage: "macwindow.on.rectangle") { openWindow(value: app.detachTab(tab.id)) }
                     .disabled(app.isTerminalWindow(windowID) && app.tabs(in: windowID).count < 2)
+                Button("Save as Workspace…", systemImage: "square.stack.3d.up") { app.saveTabAsWorkspace(tab.id) }
+                    .disabled(!app.canSaveTabAsWorkspace(tab.id))
                 Divider()
                 Button("Close Tab", systemImage: "xmark") { app.requestClose(tab: tab.id) }
             }

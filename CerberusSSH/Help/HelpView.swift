@@ -205,7 +205,7 @@ private struct GettingStarted: View {
                 )
                 menuRow(
                     "View",
-                    "Show or hide the sidebar and inspector; choose Hosts, Port Forwards or Favourites in the sidebar"
+                    "Show or hide the sidebar and inspector; choose Hosts, Port Forwards, Favourites or Workspaces in the sidebar"
                 )
                 menuRow(
                     "Tab",
@@ -293,6 +293,10 @@ private struct Tips: View {
         (
             "star", "Favourites",
             "Right-click a host and choose Add to Favourites, or use the star in its inspector. The Favourites tab lists your marked hosts; choose Remove from Favourites to unmark one. New windows always open on the Hosts tab. Each sidebar tab remembers its own selection. Creating or duplicating while another tab is showing switches to Hosts and clears the filter so the new items can be seen."
+        ),
+        (
+            "square.stack.3d.up", "Workspaces",
+            "A workspace is a set of hosts that opens together. Right-click a tab and choose Save as Workspace… to keep its hosts and how its panes are split, or use the + in the Workspaces tab of the sidebar. Double-click one to open it its own way: a tab for each host or one tab of panes, in this window or a new one. Open As in its menu opens it another way this time only. A host deleted since is skipped, and the workspace says so."
         ),
         (
             "arrow.triangle.branch", "Jump hosts",

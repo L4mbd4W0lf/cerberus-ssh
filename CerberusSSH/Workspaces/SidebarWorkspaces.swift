@@ -34,6 +34,7 @@ struct SidebarWorkspaceList: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openWindow) private var openWindow
     @Environment(\.controlActiveState) private var activeState
+    @Environment(\.windowID) private var windowID
 
     @Query(sort: [SortDescriptor(\SavedWorkspace.sortOrder), SortDescriptor(\SavedWorkspace.createdAt)])
     private var stored: [SavedWorkspace]
@@ -74,12 +75,17 @@ struct SidebarWorkspaceList: View {
         }
         .overlay {
             if workspaces.isEmpty {
-                ContentUnavailableView(
-                    "No Workspaces", systemImage: "square.stack.3d.up",
-                    description: Text("A workspace is a set of hosts that opens together with a double-click, as tabs or as panes of one tab.")
-                )
+                ContentUnavailableView {
+                    Label("No Workspaces", systemImage: "square.stack.3d.up")
+                } description: {
+                    Text("A workspace is a set of hosts that opens together with a double-click. Make one with the + button, or right-click a tab and choose Save as Workspace.")
+                } actions: {
+                    Button("New Workspace…", systemImage: "plus", action: newWorkspace)
+                        .accessibilityIdentifier("workspace-empty-new")
+                }
             }
         }
+        .safeAreaBar(edge: .bottom, spacing: 0) { bottomBar }
         .sheet(item: $renaming) { RenameWorkspaceSheet(workspace: $0) }
         .confirmationDialog(
             pendingDeletion.count == 1 ? "Delete this workspace?" : "Delete \(pendingDeletion.count) workspaces?",
@@ -157,6 +163,7 @@ struct SidebarWorkspaceList: View {
                     }
                 }
                 Divider()
+                Button("Edit…", systemImage: "pencil") { edit(workspace) }
                 Button("Duplicate", systemImage: "plus.square.on.square") { duplicate(workspace) }
                 Button("Rename…", systemImage: "pencil") { renaming = workspace }
                 Divider()
@@ -182,6 +189,32 @@ struct SidebarWorkspaceList: View {
                 await app.open(workspace, as: opening) { opens(value: $0) }
             }
         }
+    }
+
+    /// The round + at the bottom, as in the Hosts tab.
+    private var bottomBar: some View {
+        Button(action: newWorkspace) {
+            Image(systemName: "plus")
+                .frame(width: 28, height: 28)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .opacity(activeState == .inactive ? 0.45 : 1)
+        .glassEffect(.regular.interactive(), in: .circle)
+        .help("New workspace")
+        .accessibilityLabel("New workspace")
+        .accessibilityIdentifier("workspace-add")
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func newWorkspace() {
+        app.workspaceEditor = WorkspaceEditorRequest(window: windowID, draft: WorkspaceDraft())
+    }
+
+    private func edit(_ workspace: SavedWorkspace) {
+        app.workspaceEditor = WorkspaceEditorRequest(window: windowID, workspace: workspace, draft: WorkspaceDraft(workspace))
     }
 
     private func duplicate(_ original: SavedWorkspace) {

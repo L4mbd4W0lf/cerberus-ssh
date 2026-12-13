@@ -3,6 +3,36 @@ import SwiftData
 import CerberusModels
 import CerberusSSHCore
 
+/// What the workspace editor edits: a copy of a workspace's settings, saved only when the person says so.
+struct WorkspaceDraft: Equatable {
+    var name = ""
+    var hostIDs: [UUID] = []
+    var opening = WorkspaceOpening.currentWindowTabs
+    var reusesOpenSessions = false
+    /// The split saved from a tab, for these hosts in this order. Kept only while the list is unchanged.
+    var layout: SavedPaneLayout?
+
+    init() {}
+
+    init(_ workspace: SavedWorkspace) {
+        name = workspace.name
+        hostIDs = workspace.hostIDs
+        opening = workspace.opening
+        reusesOpenSessions = workspace.reusesOpenSessions
+        layout = workspace.layout
+    }
+}
+
+/// Asks a window to show the workspace editor: for `workspace`, or for a new one starting from `draft`.
+struct WorkspaceEditorRequest: Identifiable, Equatable {
+    let id = UUID()
+    let window: UUID
+    var workspace: SavedWorkspace?
+    var draft: WorkspaceDraft
+
+    static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+}
+
 /// Opening a saved workspace (`SavedWorkspace`): its hosts as a tab each or as the panes of one tab, in the
 /// window the person is working in or a new one.
 extension AppModel {
@@ -111,4 +141,31 @@ extension AppModel {
     }
 
     static func workspaceTitle(_ name: String) -> String { name.isEmpty ? "the workspace" : "“\(name)”" }
+}
+
+extension AppModel {
+    /// A new workspace made from a terminal tab: its hosts in pane order, opened as Panes with the tab's split (or as
+    /// Tabs for a single pane), named after the tab. Nil for a file tab, or a tab whose sessions are all gone.
+    func workspaceDraft(fromTab id: UUID) -> WorkspaceDraft? {
+        guard let tab = tabs.first(where: { $0.id == id }), tab.files == nil else { return nil }
+        let panes = tab.layout.leaves.compactMap(session(withID:))
+        guard panes.count == tab.layout.count, !panes.isEmpty else { return nil }
+        var draft = WorkspaceDraft()
+        draft.hostIDs = panes.map(\.hostID)
+        draft.name = tab.name ?? title(of: tab)
+        if panes.count > 1 {
+            draft.opening = .currentWindowPanes
+            draft.layout = SavedPaneLayout(tab.layout)
+        }
+        return draft
+    }
+
+    /// Shows the editor for a new workspace made from the tab, in the tab's window.
+    func saveTabAsWorkspace(_ id: UUID) {
+        guard let tab = tabs.first(where: { $0.id == id }), let draft = workspaceDraft(fromTab: id) else { return }
+        workspaceEditor = WorkspaceEditorRequest(window: tab.windowID, draft: draft)
+    }
+
+    /// Whether the tab can be saved as a workspace: a terminal tab, every pane of it still open.
+    func canSaveTabAsWorkspace(_ id: UUID) -> Bool { workspaceDraft(fromTab: id) != nil }
 }

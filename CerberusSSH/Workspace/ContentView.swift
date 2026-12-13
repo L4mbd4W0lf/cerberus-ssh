@@ -161,6 +161,11 @@ struct ContentView: View {
         .sheet(item: $newHost) { HostEditorView(host: nil, initialFolderID: $0.folderID) }
         .sheet(item: $editingHost) { HostEditorView(host: $0) }
         .sheet(item: $folderEditor) { FolderEditorSheet(request: $0) }
+        // Asked for from a tab's menu or the Workspaces tab; shown in the window it was asked in.
+        .sheet(item: Binding(
+            get: { app.workspaceEditor.flatMap { $0.window == windowID ? $0 : nil } },
+            set: { if $0 == nil, app.workspaceEditor?.window == windowID { app.workspaceEditor = nil } }
+        )) { WorkspaceEditorSheet(request: $0) }
         .confirmationDialog(
             "Delete this host?",
             isPresented: Binding(get: { hostPendingDeletion != nil }, set: { if !$0 { hostPendingDeletion = nil } }),

@@ -141,4 +141,113 @@ final class WorkspacesTests: CerberusUITestCase {
         showSidebarTab(.hosts)
         wait(hostRow("web-1"))
     }
+
+    // MARK: Making and editing
+
+    private var editor: XCUIElement { mainWindow.sheets.firstMatch }
+
+    private func caption(_ name: String) -> String { row(name).label + " " + (row(name).value as? String ?? "") }
+
+    private func pickHost(_ name: String) {
+        editor.buttons["workspace-editor-add-host"].click()
+        let choice = app.buttons["workspace-host-picker-\(name)"]
+        wait(choice, "\(name) is not in the host picker")
+        choice.click()
+        app.typeKey(.escape, modifierFlags: [])
+        waitGone(choice)
+    }
+
+    @MainActor func testThePlusButtonMakesAWorkspaceFromChosenHosts() {
+        launch()
+        showSidebarTab(.workspaces)
+        let add = element("workspace-add")
+        wait(add, "no + button")
+        add.click()
+        wait(editor, "the editor did not open")
+        XCTAssertFalse(editor.buttons["workspace-editor-save"].isEnabled, "a workspace with no name or hosts can be saved")
+
+        let name = editor.textFields["workspace-editor-name"]
+        name.click()
+        name.typeText("night shift")
+        pickHost("db-1")
+        pickHost("web-1")
+        wait(editor.descendants(matching: .any)["workspace-editor-host-db-1"])
+        wait(editor.descendants(matching: .any)["workspace-editor-host-web-1"])
+        editor.buttons["workspace-editor-save"].click()
+        waitGone(editor)
+
+        wait(row("night shift"), "the new workspace is not listed")
+        XCTAssertTrue(caption("night shift").contains("2 hosts · Tabs"), caption("night shift"))
+        // In the order chosen.
+        row("night shift").doubleClick()
+        wait(tab("db-1")); wait(tab("web-1"))
+        let tabs = mainWindow.buttons.matching(NSPredicate(format: "label ENDSWITH ', Close tab'")).allElementsBoundByIndex
+        XCTAssertEqual(tabs.map(\.label), ["db-1, Close tab", "web-1, Close tab"])
+    }
+
+    @MainActor func testEditChangesHowItOpensAndRemovesAHost() {
+        launchWith([("deploy", ["web-1", "web-2", "no-such-host"], "currentWindowPanes")])
+        wait(row("deploy"))
+        row("deploy").rightClick()
+        chooseContextItem("Edit…")
+        wait(editor, "Edit… did not open the editor")
+        // The host deleted since is shown as such, and can be removed.
+        let missing = editor.descendants(matching: .any)["workspace-editor-host-missing"]
+        wait(missing, "the deleted host is not shown")
+        missing.buttons.firstMatch.click()
+        waitGone(missing)
+
+        let opening = editor.popUpButtons["workspace-editor-opening"]
+        opening.click()
+        app.menuItems["New Window + Tabs"].click()
+        editor.buttons["workspace-editor-save"].click()
+        waitGone(editor)
+        eventually("the row does not show the change") {
+            let text = self.caption("deploy")
+            return text.contains("2 hosts · Tabs, new window") && !text.contains("missing")
+        }
+    }
+
+    @MainActor func testATabIsSavedAsAWorkspaceWithItsPanes() {
+        launchWith([("trio", ["web-1", "web-2", "db-1"], "currentWindowPanes")])
+        wait(row("trio"))
+        row("trio").doubleClick()
+        let opened = tab("trio", panes: 3)
+        wait(opened)
+
+        opened.rightClick()
+        chooseContextItem("Save as Workspace…")
+        wait(editor, "Save as Workspace… did not open the editor")
+        let name = editor.textFields["workspace-editor-name"]
+        XCTAssertEqual(name.value as? String, "trio", "not named after the tab")
+        for host in ["web-1", "web-2", "db-1"] { wait(editor.descendants(matching: .any)["workspace-editor-host-\(host)"]) }
+        XCTAssertEqual(editor.popUpButtons["workspace-editor-opening"].value as? String, "Current Window + Panes")
+        let note = editor.staticTexts["workspace-editor-layout-note"]
+        XCTAssertTrue(((note.value as? String) ?? note.label).contains("as they were in the tab"), "the tab's split is not kept")
+
+        name.click()
+        name.typeKey("a", modifierFlags: .command)
+        name.typeText("trio again")
+        editor.buttons["workspace-editor-save"].click()
+        waitGone(editor)
+
+        wait(row("trio again"), "the saved workspace is not listed")
+        row("trio again").doubleClick()
+        wait(tab("trio again", panes: 3), "it did not open as the tab's three panes")
+    }
+
+    @MainActor func testAOnePaneTabIsSavedToOpenAsTabs() {
+        launchWith([("single", ["web-1"], "currentWindowTabs")])
+        wait(row("single"))
+        row("single").doubleClick()
+        wait(tab("web-1"))
+        tab("web-1").rightClick()
+        chooseContextItem("Save as Workspace…")
+        wait(editor, "Save as Workspace… did not open the editor")
+        XCTAssertEqual(editor.textFields["workspace-editor-name"].value as? String, "web-1")
+        XCTAssertEqual(editor.popUpButtons["workspace-editor-opening"].value as? String, "Current Window + Tabs")
+        XCTAssertFalse(editor.staticTexts["workspace-editor-layout-note"].exists, "a note about panes for a workspace of tabs")
+        editor.buttons["Cancel"].click()
+        waitGone(editor)
+    }
 }

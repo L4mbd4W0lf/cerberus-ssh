@@ -119,6 +119,8 @@ final class AppModel {
     var isShowingReplayLog = false
     /// A sidebar tab chosen in the View menu, for that window to show (and then clear).
     var sidebarTabRequest: SidebarTabRequest?
+    /// A workspace being made or edited, for that window to show the editor for (and then clear).
+    var workspaceEditor: WorkspaceEditorRequest?
     /// Shows an error to the user and puts it in the log.
     func report(_ message: String) {
         lastError = message

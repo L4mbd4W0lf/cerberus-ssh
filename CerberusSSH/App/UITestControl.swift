@@ -98,6 +98,7 @@ extension AppModel {
         isShowingReplayLog = false
         isShowingSnippets = false
         sidebarTabRequest = nil
+        workspaceEditor = nil
         settingsTab = .backup
         settingsJump = nil
         settingsSearch = ""
