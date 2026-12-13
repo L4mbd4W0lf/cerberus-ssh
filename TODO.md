@@ -2,6 +2,16 @@
 
 Features that are wanted but not started. Nothing here is promised for a release.
 
+## UI tests that fail
+
+The file tab sometimes does not open: on 13 December 2026, one run of `FilesTests` failed `testAFolderIsCopiedWithEverythingInIt` and `testATypedPathIsGoneTo`, both with "the file tab did not open". The next run passed every test, with nothing changed in between.
+
+- [ ] Find out why the file tab sometimes does not open in a UI test (the step that waits for it, or the app being slow to show it), and make it reliable.
+
+`SidebarTests.testNavigatorIconsDimWhenTheAppIsInactive` fails every time, on `main` as well (13 December 2026): the icon's contrast with the app inactive is 0.253 against a limit of 0.203 (80% of 0.253 when active), so it measures no dimming at all. It reads pixels off the screen after bringing Finder to the front.
+
+- [ ] Find out whether the icons no longer dim (a change in how the glass bar draws when inactive) or the test no longer sees it (what is on screen behind the window), and fix whichever it is.
+
 ## Automatic backups that run while the app is closed
 
 Today automatic backups only run while the app is open: `startAutoBackupSchedule()` (`CerberusSSH/Backup/AutoBackup.swift`) checks every quarter of an hour, and if the folder is missing (a network share or external drive not connected) the backup fails and is retried later. Make it a launch agent that `launchd` runs whether the app is open or not, and when the folder is not there, keep the backup in Application Support and move it across once the folder comes back.
@@ -119,18 +129,18 @@ Where things are now: the sidebar tabs are `SidebarTab` (`CerberusSSH/Workspace/
 
 The model:
 
-- [ ] A `SavedWorkspace` SwiftData model in the kit: name, an ordered list of hosts (by host id, so renaming or moving a host keeps it), how it opens, and the options below. CloudKit-safe (everything optional or defaulted), with the schema version bumped and `SchemaFreezeTests` updated, as `SchemaFreeze.swift` says.
-- [ ] How it opens, one choice that is the double-click default: Current Window + Tabs, Current Window + Panes, New Window + Tabs, New Window + Panes.
-- [ ] When a host is already connected: open a new session (the default) or reuse the session that is open. A setting on each workspace.
-- [ ] A host that has since been deleted is skipped when opening, and shown as missing in the editor.
-- [ ] Include workspaces in backups and restore (`CerberusVault/Backup`).
+- [x] A `SavedWorkspace` SwiftData model in the kit: name, an ordered list of hosts (by host id, so renaming or moving a host keeps it), how it opens, and the options below. CloudKit-safe (everything optional or defaulted), with the schema version bumped and `SchemaFreezeTests` updated, as `SchemaFreeze.swift` says. (Schema 1.7.0. The split layout is a `SavedPaneLayout`, its panes positions in the host list, so one host can have two panes.)
+- [ ] How it opens, one choice that is the double-click default: Current Window + Tabs, Current Window + Panes, New Window + Tabs, New Window + Panes. (`WorkspaceOpening`; opened by `AppModel.open(_:as:openWindow:)`. New Window is a terminal window, as a tab pulled out is.)
+- [ ] When a host is already connected: open a new session (the default) or reuse the session that is open. A setting on each workspace. (`reusesOpenSessions`: such a host is left out of what opens, and its session stays where it is.)
+- [ ] A host that has since been deleted is skipped when opening, and shown as missing in the editor. (Skipped when opening, and said so once; the editor part is still to do.)
+- [x] Include workspaces in backups and restore (`CerberusVault/Backup`).
 
 The sidebar tab:
 
-- [ ] A Workspaces tab in `SidebarTab`, listing them by name with their host count (and the group colours of their hosts, as a tab shows them).
-- [ ] Double-click opens it the workspace's own way. Return does the same, as for hosts.
-- [ ] Context menu: Open, then Open As ▸ each of the other three ways, for this time only (the workspace's setting is unchanged); Edit…, Duplicate, Rename, Delete (asks first).
-- [ ] A + button and an empty state that says how to make one (from the button, or from a tab's context menu).
+- [x] A Workspaces tab in `SidebarTab`, listing them by name with their host count (and the group colours of their hosts, as a tab shows them).
+- [x] Double-click opens it the workspace's own way. Return does the same, as for hosts.
+- [ ] Context menu: Open, then Open As ▸ each of the other three ways, for this time only (the workspace's setting is unchanged); Edit…, Duplicate, Rename, Delete (asks first). (All there but Edit…, which comes with the editor.)
+- [ ] A + button and an empty state that says how to make one (from the button, or from a tab's context menu). (The empty state is there; it should name the + and Save as Workspace once they exist.)
 
 Making and editing one:
 

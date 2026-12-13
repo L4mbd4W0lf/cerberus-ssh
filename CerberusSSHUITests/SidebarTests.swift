@@ -24,7 +24,7 @@ final class SidebarTests: CerberusUITestCase {
         wait(folderRow("Production"))
         let bar = mainWindow.descendants(matching: .any).matching(identifier: "sidebar-tab-bar").firstMatch
         wait(bar)
-        let tabs = ["hosts", "forwards", "favourites"].map { mainWindow.buttons["sidebar-tab-\($0)"] }
+        let tabs = ["hosts", "forwards", "favourites", "workspaces"].map { mainWindow.buttons["sidebar-tab-\($0)"] }
         for tab in tabs { wait(tab) }
         let frames = tabs.map(\.frame)
 

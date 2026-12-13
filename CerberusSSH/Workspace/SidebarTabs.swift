@@ -4,7 +4,7 @@ import CerberusModels
 
 /// What the sidebar shows, picked with the navigator bar at its top, as in Xcode.
 enum SidebarTab: String, CaseIterable, Identifiable {
-    case hosts, forwards, favourites
+    case hosts, forwards, favourites, workspaces
 
     var id: String { rawValue }
 
@@ -13,6 +13,7 @@ enum SidebarTab: String, CaseIterable, Identifiable {
         case .favourites: "Favourites"
         case .hosts: "Hosts"
         case .forwards: "Port Forwards"
+        case .workspaces: "Workspaces"
         }
     }
 
@@ -21,6 +22,7 @@ enum SidebarTab: String, CaseIterable, Identifiable {
         case .favourites: "Favourites"
         case .hosts: "Hosts and folders"
         case .forwards: "Port Forwards"
+        case .workspaces: "Workspaces: hosts that open together"
         }
     }
 
@@ -29,13 +31,21 @@ enum SidebarTab: String, CaseIterable, Identifiable {
         case .favourites: "star"
         case .hosts: "server.rack"
         case .forwards: "arrow.left.arrow.right"
+        case .workspaces: "square.stack.3d.up"
         }
     }
 
     /// Filled where a filled symbol exists, so the chosen tab differs by shape as well as colour.
-    var selectedSymbol: String { self == .favourites ? "star.fill" : symbol }
+    var selectedSymbol: String {
+        switch self {
+        case .favourites: "star.fill"
+        case .workspaces: "square.stack.3d.up.fill"
+        default: symbol
+        }
+    }
 
-    /// For the UI tests: `sidebar-tab-favourites`, `sidebar-tab-hosts`, `sidebar-tab-forwards`.
+    /// For the UI tests: `sidebar-tab-favourites`, `sidebar-tab-hosts`, `sidebar-tab-forwards`,
+    /// `sidebar-tab-workspaces`.
     var identifier: String { "sidebar-tab-\(rawValue)" }
 }
 
@@ -45,7 +55,7 @@ struct SidebarTabRequest: Equatable {
     let window: UUID
 }
 
-/// The row of icon buttons at the top of the sidebar. All three are always there, in the same
+/// The row of icon buttons at the top of the sidebar. All of them are always there, in the same
 /// places, so nothing moves under the pointer; the chosen one has a highlight and its filled
 /// symbol. Switching is instant: nothing slides.
 struct SidebarTabBar: View {

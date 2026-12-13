@@ -132,6 +132,8 @@ class CerberusUITestCase: XCTestCase {
         var favourites: [String] = []
         /// Snippets to have saved, as (title, body).
         var snippets: [(title: String, body: String)] = []
+        /// Saved workspaces: name, hosts by name, and how each opens (a `WorkspaceOpening` raw value).
+        var workspaces: [(name: String, hosts: [String], opening: String)] = []
         /// Migration backups to have on disk, by the version each came from (see `UITesting.Scenario.migrationBackups`).
         var migrationBackups: [String] = []
         /// `light` or `dark` whatever the Mac is set to (see `UITesting.Scenario.appearance`).
@@ -194,6 +196,9 @@ class CerberusUITestCase: XCTestCase {
         if !options.connect.isEmpty { scenario["connect"] = options.connect }
         if !options.favourites.isEmpty { scenario["favourites"] = options.favourites }
         if !options.migrationBackups.isEmpty { scenario["migrationBackups"] = options.migrationBackups }
+        if !options.workspaces.isEmpty {
+            scenario["workspaces"] = options.workspaces.map { ["name": $0.name, "hosts": $0.hosts, "opening": $0.opening] as [String: Any] }
+        }
         if !options.snippets.isEmpty { scenario["snippets"] = options.snippets.map { ["title": $0.title, "body": $0.body] } }
         if let appearance = options.appearance { scenario["appearance"] = appearance }
         if let size = options.windowSize { scenario["windowSize"] = [size.0, size.1] }
@@ -240,7 +245,7 @@ class CerberusUITestCase: XCTestCase {
 
     var sidebar: XCUIElement { mainWindow.outlines["Sidebar"] }
 
-    enum SidebarTab: String { case favourites, hosts, forwards }
+    enum SidebarTab: String { case favourites, hosts, forwards, workspaces }
 
     func showSidebarTab(_ tab: SidebarTab) {
         let button = mainWindow.buttons["sidebar-tab-\(tab.rawValue)"]

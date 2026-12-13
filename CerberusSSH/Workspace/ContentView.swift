@@ -353,7 +353,9 @@ struct ContentView: View {
 
     private var sidebarList: some View {
         Group {
-            if sidebarTab == .forwards {
+            if sidebarTab == .workspaces {
+                SidebarWorkspaceList(selection: sidebarSelection(for: .workspaces), restoresFocus: $sidebarRestoresFocus)
+            } else if sidebarTab == .forwards {
                 List(selection: sidebarSelection(for: .forwards)) {
                     SidebarForwardRows(entries: forwardEntries, selection: selectedHostIDs) { editingHost = $0 }
                 }
@@ -509,6 +511,9 @@ struct ContentView: View {
                     Button("Show Port Forwards", systemImage: "arrow.left.arrow.right") { openWindow(id: ForwardsWindowID.id) }
                 }
             }
+        case .workspaces:
+            // The list says so itself.
+            EmptyView()
         }
     }
 

@@ -54,6 +54,15 @@ enum UITesting {
         var migrationBackups: [String] = []
         /// Snippets to have saved, as (title, body).
         var snippets: [(title: String, body: String)] = []
+        /// Saved workspaces, of seeded hosts by name. A name that is no host stands for one deleted since.
+        var workspaces: [WorkspaceSeed] = []
+
+        struct WorkspaceSeed {
+            var name: String
+            var hosts: [String]
+            var opening = "currentWindowTabs"
+            var reusesOpenSessions = false
+        }
         /// The performance gate: many sessions at once, each flooding the screen.
         var perf: PerfPlan?
         /// `light` or `dark` whatever the Mac is set to, for pictures in both; `nil` follows the Mac.
@@ -83,6 +92,12 @@ enum UITesting {
             favourites = object["favourites"] as? [String] ?? []
             migrationBackups = object["migrationBackups"] as? [String] ?? []
             snippets = (object["snippets"] as? [[String: String]] ?? []).map { ($0["title"] ?? "", $0["body"] ?? "") }
+            workspaces = (object["workspaces"] as? [[String: Any]] ?? []).map {
+                WorkspaceSeed(
+                    name: $0["name"] as? String ?? "", hosts: $0["hosts"] as? [String] ?? [],
+                    opening: $0["opening"] as? String ?? "currentWindowTabs", reusesOpenSessions: $0["reuse"] as? Bool ?? false
+                )
+            }
             appearance = object["appearance"] as? String
             if let size = object["windowSize"] as? [Double], size.count == 2 { windowSize = CGSize(width: size[0], height: size[1]) }
             if let plan = object["perf"] as? [String: Any] {
@@ -234,6 +249,11 @@ enum UITesting {
         ))
         if seed != "basic" { await populateLive(context: context, vault: vault, trust: seed == "live" ? .correct : seed == "live-mismatch" ? .wrong : seed == "live-mismatch-partway" ? .partway : .none, folder: production) }
         for snippet in scenario.snippets { context.insert(Snippet(title: snippet.title, body: snippet.body)) }
+        for (index, seed) in scenario.workspaces.enumerated() {
+            let workspace = SavedWorkspace(name: seed.name, hostIDs: seed.hosts.map(stableID), reusesOpenSessions: seed.reusesOpenSessions, sortOrder: index)
+            workspace.openingRawValue = seed.opening
+            context.insert(workspace)
+        }
         context.saveLogged()
     }
 
