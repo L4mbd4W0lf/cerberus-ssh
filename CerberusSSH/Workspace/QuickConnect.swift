@@ -2,13 +2,35 @@ import SwiftUI
 import AppKit
 import CerberusModels
 
-/// Quick connect (⌘K): a field in the middle of the toolbar that fuzzy-searches every host, with its matches
-/// in a dropdown beneath it. Return opens the chosen host in a new tab, ⌥Return splits beside the current pane,
-/// ⇧Return opens a window of its own. Recent and frequent hosts are listed first, before anything is typed.
+/// Quick connect (⌘K): a field in the middle of the toolbar that fuzzy-searches every host, and saved workspaces by
+/// name, with its matches in a dropdown beneath it. Return opens the chosen host in a new tab, ⌥Return splits beside
+/// the current pane, ⇧Return opens a window of its own; a workspace opens its own way, or in a new window with ⇧.
+/// Recent and frequent hosts are listed first, before anything is typed (workspaces only once something is).
 enum QuickConnect {
-    /// The hosts that match `query`, best first, at most twelve.
-    static func results(_ query: String, in hosts: [SSHHost]) -> [SSHHost] {
-        let candidates = hosts.map {
+    /// One match: a host, or a saved workspace.
+    enum Result: Identifiable {
+        case host(SSHHost)
+        case workspace(SavedWorkspace)
+
+        var id: UUID {
+            switch self {
+            case .host(let host): host.id
+            case .workspace(let workspace): workspace.id
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .host(let host): host.displayLabel
+            case .workspace(let workspace): workspace.name.isEmpty ? "Untitled" : workspace.name
+            }
+        }
+    }
+
+    /// The hosts and workspaces that match `query`, best first, at most twelve. A workspace is found by its name, and
+    /// is never offered before anything is typed.
+    static func results(_ query: String, in hosts: [SSHHost], workspaces: [SavedWorkspace] = []) -> [Result] {
+        var candidates = hosts.map {
             QuickConnectSearch.Candidate(
                 id: $0.id, name: $0.displayLabel, hostname: $0.hostname,
                 username: $0.loginUsername ?? "", tags: $0.tags,
@@ -16,8 +38,14 @@ enum QuickConnect {
                 connectionCount: $0.connectionCount, lastConnectedAt: $0.lastConnectedAt
             )
         }
+        let typed = !query.trimmingCharacters(in: .whitespaces).isEmpty
+        if typed {
+            candidates += workspaces.map { QuickConnectSearch.Candidate(id: $0.id, name: $0.name, hostname: "") }
+        }
         let order = QuickConnectSearch.rank(query, in: candidates).prefix(12).map(\.id)
-        let byID = Dictionary(hosts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var byID: [UUID: Result] = [:]
+        for host in hosts { byID[host.id] = byID[host.id] ?? .host(host) }
+        if typed { for workspace in workspaces { byID[workspace.id] = byID[workspace.id] ?? .workspace(workspace) } }
         return order.compactMap { byID[$0] }
     }
 
@@ -33,7 +61,7 @@ enum QuickConnect {
 /// The matches under the toolbar's quick connect field. It is drawn over the window's content rather than as a
 /// popover, so the field keeps the keyboard while it is open.
 struct QuickConnectDropdown: View {
-    let results: [SSHHost]
+    let results: [QuickConnect.Result]
     let hasHosts: Bool
     @Binding var selection: Int
     /// Whether the pointer is over it, so it stays open for a click even if the field lost the keyboard on the way.
@@ -50,8 +78,8 @@ struct QuickConnectDropdown: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            ForEach(Array(results.enumerated()), id: \.element.id) { index, host in
-                                row(host)
+                            ForEach(Array(results.enumerated()), id: \.element.id) { index, result in
+                                row(result)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
                                     .background(
@@ -60,9 +88,9 @@ struct QuickConnectDropdown: View {
                                     )
                                     .contentShape(Rectangle())
                                     .onTapGesture { onChoose(index) }
-                                    .id(host.id)
+                                    .id(result.id)
                                     .accessibilityElement(children: .combine)
-                                    .accessibilityIdentifier("quick-connect-row-\(host.displayLabel)")
+                                    .accessibilityIdentifier(Self.identifier(result))
                             }
                         }
                         .padding(6)
@@ -96,14 +124,35 @@ struct QuickConnectDropdown: View {
         .accessibilityIdentifier("quick-connect-dropdown")
     }
 
-    private func row(_ host: SSHHost) -> some View {
-        HStack(spacing: 8) {
-            HostOSIcon(os: host.detectedOS).frame(width: 18, height: 16)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(host.displayLabel)
-                Text(QuickConnect.detail(host)).font(.caption).foregroundStyle(.secondary)
+    private static func identifier(_ result: QuickConnect.Result) -> String {
+        switch result {
+        case .host(let host): "quick-connect-row-\(host.displayLabel)"
+        case .workspace(let workspace): "quick-connect-workspace-\(workspace.name)"
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ result: QuickConnect.Result) -> some View {
+        switch result {
+        case .host(let host):
+            HStack(spacing: 8) {
+                HostOSIcon(os: host.detectedOS).frame(width: 18, height: 16)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(host.displayLabel)
+                    Text(QuickConnect.detail(host)).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+        case .workspace(let workspace):
+            HStack(spacing: 8) {
+                Image(systemName: "square.stack.3d.up").foregroundStyle(.secondary).frame(width: 18, height: 16)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(result.title)
+                    Text("Workspace  ·  \(workspace.hostIDs.count == 1 ? "1 host" : "\(workspace.hostIDs.count) hosts")  ·  \(workspace.opening.title)")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
         }
     }
 }

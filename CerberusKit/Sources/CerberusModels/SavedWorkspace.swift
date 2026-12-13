@@ -23,6 +23,11 @@ public final class SavedWorkspace {
     /// How the panes are split when it opens as panes: a ``SavedPaneLayout`` as JSON, whose panes are positions in
     /// ``hostIDs``. Nil, or one that no longer fits the hosts, means the panes are split evenly.
     public var layoutData: Data?
+    /// What to type in each host's pane once it has connected: a ``PaneStartup`` (or none) for each position in
+    /// ``hostIDs``, as JSON. Sent once, never on a reconnect.
+    public var startupData: Data?
+    /// Opened as panes, it starts with broadcast on and every pane ticked.
+    public var broadcastsOnOpen: Bool = false
     /// Its place in the sidebar's list (0, 1, 2…).
     public var sortOrder: Int = 0
     public var createdAt: Date = Date()
@@ -34,6 +39,8 @@ public final class SavedWorkspace {
         opening: WorkspaceOpening = .currentWindowTabs,
         reusesOpenSessions: Bool = false,
         layout: SavedPaneLayout? = nil,
+        startups: [PaneStartup?] = [],
+        broadcastsOnOpen: Bool = false,
         sortOrder: Int = 0,
         createdAt: Date = Date()
     ) {
@@ -44,7 +51,9 @@ public final class SavedWorkspace {
         self.reusesOpenSessions = reusesOpenSessions
         self.sortOrder = sortOrder
         self.createdAt = createdAt
+        self.broadcastsOnOpen = broadcastsOnOpen
         self.layout = layout
+        self.startups = startups
     }
 
     public var opening: WorkspaceOpening {
@@ -62,12 +71,27 @@ public final class SavedWorkspace {
         set { layoutData = newValue.flatMap { try? JSONEncoder().encode($0) } }
     }
 
-    /// Sets the hosts. A change to the list drops the saved layout, whose panes were the old list's positions, so
-    /// the panes are then split evenly.
-    public func setHosts(_ ids: [UUID]) {
-        guard ids != hostIDs else { return }
-        hostIDs = ids
-        layoutData = nil
+    /// What to type in each host's pane once connected, one for each host in order (nil: nothing). Always as long as
+    /// ``hostIDs``: missing entries read as nil, and extra ones are dropped.
+    public var startups: [PaneStartup?] {
+        get {
+            let stored = startupData.flatMap { try? JSONDecoder().decode([PaneStartup?].self, from: $0) } ?? []
+            return hostIDs.indices.map { stored.indices.contains($0) ? stored[$0] : nil }
+        }
+        set {
+            let fitted = hostIDs.indices.map { newValue.indices.contains($0) ? newValue[$0] : nil }
+            startupData = fitted.allSatisfy { $0 == nil } ? nil : try? JSONEncoder().encode(fitted)
+        }
+    }
+
+    /// Sets the hosts and what each types once connected, which go together by position. A change to the list drops
+    /// the saved layout, whose panes were the old list's positions, so the panes are then split evenly.
+    public func setHosts(_ ids: [UUID], startups: [PaneStartup?] = []) {
+        if ids != hostIDs {
+            hostIDs = ids
+            layoutData = nil
+        }
+        self.startups = startups
     }
 
     /// Each host in order, or nil where the host has since been deleted.
@@ -174,5 +198,28 @@ public indirect enum SavedPaneLayout: Codable, Equatable, Sendable {
             )
         }
         return build(Array(0..<count)[...], axis: .horizontal)
+    }
+}
+
+// MARK: - PaneStartup
+
+/// What a workspace types into a host's pane once it has connected: a command, or a saved snippet (by id, so editing
+/// the snippet changes what is sent).
+public enum PaneStartup: Codable, Equatable, Sendable {
+    case command(String)
+    case snippet(UUID)
+
+    /// The bytes to send, as the snippet palette would send them with every blank left at its default. A command
+    /// ends with Return. Nil for an empty command or a snippet that has been deleted.
+    public func bytes(snippets: [UUID: Snippet]) -> [UInt8]? {
+        switch self {
+        case .command(let text):
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return nil }
+            return SnippetTemplate(trimmed).bytes(values: [:], sendNewline: true)
+        case .snippet(let id):
+            guard let snippet = snippets[id], !snippet.body.isEmpty else { return nil }
+            return SnippetTemplate(snippet.body).bytes(values: [:], sendNewline: snippet.sendNewline)
+        }
     }
 }

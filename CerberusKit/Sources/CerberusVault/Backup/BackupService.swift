@@ -493,6 +493,8 @@ public enum BackupService {
                     if overwrite {
                         match.name = record.name
                         match.hostIDs = hostIDs
+                        match.startups = record.startups ?? []
+                        match.broadcastsOnOpen = record.broadcastsOnOpen ?? false
                         match.opening = opening
                         match.reusesOpenSessions = record.reusesOpenSessions
                         match.layout = record.layout
@@ -503,6 +505,7 @@ public enum BackupService {
                     context.insert(SavedWorkspace(
                         id: record.id, name: record.name, hostIDs: hostIDs, opening: opening,
                         reusesOpenSessions: record.reusesOpenSessions, layout: record.layout,
+                        startups: record.startups ?? [], broadcastsOnOpen: record.broadcastsOnOpen ?? false,
                         sortOrder: record.sortOrder, createdAt: record.createdAt
                     ))
                     result.added += 1

@@ -121,6 +121,10 @@ final class AppModel {
     var sidebarTabRequest: SidebarTabRequest?
     /// A workspace being made or edited, for that window to show the editor for (and then clear).
     var workspaceEditor: WorkspaceEditorRequest?
+    /// Counts saves to the catalogue, so what reads it without a query (the menu bar's Open Workspace list) is
+    /// drawn again when it changes.
+    var catalogueRevision = 0
+    @ObservationIgnored private var catalogueSaveObserver: Any?
     /// Shows an error to the user and puts it in the log.
     func report(_ message: String) {
         lastError = message
@@ -160,6 +164,9 @@ final class AppModel {
         guard hostKeyStore == nil else { return }
         self.context = context
         hostKeyStore = SwiftDataHostKeyStore(context: context)
+        catalogueSaveObserver = NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: context, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.catalogueRevision += 1 }
+        }
         let mended = TreeNode.repairMissingNodes(in: context)
         if mended > 0 { CerberusLog.info("store", "gave \(mended) host(s) with no place in the tree a node at the top level") }
         repairIdentityNames()

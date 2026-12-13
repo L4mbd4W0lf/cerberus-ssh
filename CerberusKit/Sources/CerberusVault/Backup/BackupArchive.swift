@@ -153,6 +153,10 @@ public struct BackupArchive: Codable, Sendable, Equatable {
         public var opening: String
         public var reusesOpenSessions: Bool
         public var layout: SavedPaneLayout?
+        /// What each host types once connected, by position. Optional (and left out when there is none) so the
+        /// files stay as small as they were.
+        public var startups: [PaneStartup?]?
+        public var broadcastsOnOpen: Bool?
         public var sortOrder: Int
         public var createdAt: Date
     }
@@ -271,6 +275,8 @@ extension BackupArchive.WorkspaceRecord {
         self.init(
             id: workspace.id, name: workspace.name, hostIDs: workspace.hostIDs, opening: workspace.openingRawValue,
             reusesOpenSessions: workspace.reusesOpenSessions, layout: workspace.layout,
+            startups: workspace.startupData == nil ? nil : workspace.startups,
+            broadcastsOnOpen: workspace.broadcastsOnOpen ? true : nil,
             sortOrder: workspace.sortOrder, createdAt: workspace.createdAt
         )
     }

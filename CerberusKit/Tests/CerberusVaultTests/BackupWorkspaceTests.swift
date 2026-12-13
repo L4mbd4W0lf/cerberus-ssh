@@ -23,7 +23,7 @@ struct BackupWorkspaceTests {
         context.insert(web); context.insert(db)
         let workspace = SavedWorkspace(
             name: "deploy", hostIDs: [web.id, db.id], opening: .newWindowPanes, reusesOpenSessions: true,
-            layout: layout, sortOrder: 2
+            layout: layout, startups: [.command("htop"), nil], broadcastsOnOpen: true, sortOrder: 2
         )
         context.insert(workspace)
         try context.save()
@@ -44,6 +44,7 @@ struct BackupWorkspaceTests {
         #expect(restored.id == workspace.id && restored.name == "deploy" && restored.hostIDs == [web.id, db.id])
         #expect(restored.opening == .newWindowPanes && restored.reusesOpenSessions && restored.sortOrder == 2)
         #expect(restored.layout == layout)
+        #expect(restored.startups == [.command("htop"), nil] && restored.broadcastsOnOpen)
         #expect(restored.createdAt.timeIntervalSince(workspace.createdAt).magnitude < 1)
     }
 

@@ -151,15 +151,15 @@ Making and editing one:
 Extras:
 
 - [x] Keep the split layout: saved from a tab, a workspace keeps how its panes are split (sides and divider positions, the tab's `PaneLayout` with host ids in place of session ids), and opening it as Panes rebuilds that layout. Without one (or after hosts were added or removed in the editor), Panes splits evenly. (Panes are kept by position in the host list rather than host id, so one host can have two.)
-- [ ] Command on open: each host in a workspace can have a command or a snippet that is sent once it has connected (e.g. `cd` to a folder, `tail -f` a log). Sent once, after the shell is ready, never on a reconnect.
-- [ ] Broadcast on open: a workspace opened as Panes can start with broadcast on, every pane ticked.
-- [ ] Open from Quick Connect: workspaces show in Quick Connect (⌘K) beside hosts, and in a menu (Session ▸ Open Workspace ▸ …), and a workspace can have its own keyboard shortcut.
+- [x] Command on open: each host in a workspace can have a command or a snippet that is sent once it has connected (e.g. `cd` to a folder, `tail -f` a log). Sent once, after the shell is ready, never on a reconnect. (`PaneStartup`, by position; a snippet's blanks are left at their defaults.)
+- [x] Broadcast on open: a workspace opened as Panes can start with broadcast on, every pane ticked.
+- [ ] Open from Quick Connect: workspaces show in Quick Connect (⌘K) beside hosts, and in a menu (Session ▸ Open Workspace ▸ …), and a workspace can have its own keyboard shortcut. (Quick Connect, found by name once something is typed, and Session ▸ Open Workspace are done; shortcuts of its own are not.)
 
 Checks:
 
 - [x] Unit tests in the kit for the model (an ordered host list, deleted hosts skipped, the saved layout mapped back from host ids to new sessions) and the schema snapshot.
-- [ ] UI tests: open each of the four ways, Open As from the context menu, Save as Workspace from a split tab and reopen it with the same layout, a command on open running in the right pane. (`WorkspacesTests` covers all but New Window + Panes, the reopened split's shape (only its pane count) and commands on open, which are not built yet.)
-- [ ] Help: a section on workspaces; the shortcut catalogue if they get shortcuts. (A Workspaces tip is in Help ▸ Tips; the catalogue waits on shortcuts.)
+- [ ] UI tests: open each of the four ways, Open As from the context menu, Save as Workspace from a split tab and reopen it with the same layout, a command on open running in the right pane. (`WorkspacesTests` covers all but New Window + Panes and the reopened split's shape (only its pane count). `LiveWorkspaceOpenTests` checks commands on open and broadcast against the test server; it needs the private tooling's `sshd` to run.)
+- [ ] Help: a section on workspaces; the shortcut catalogue if they get shortcuts. (A Workspaces tip is in Help ▸ Tips; the catalogue waits on shortcuts, if they are added.)
 
 ## Replace SwiftTerm with libghostty for the terminal
 

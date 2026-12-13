@@ -296,7 +296,7 @@ private struct Tips: View {
         ),
         (
             "square.stack.3d.up", "Workspaces",
-            "A workspace is a set of hosts that opens together. Right-click a tab and choose Save as Workspace… to keep its hosts and how its panes are split, or use the + in the Workspaces tab of the sidebar. Double-click one to open it its own way: a tab for each host or one tab of panes, in this window or a new one. Open As in its menu opens it another way this time only. A host deleted since is skipped, and the workspace says so."
+            "A workspace is a set of hosts that opens together. Right-click a tab and choose Save as Workspace… to keep its hosts and how its panes are split, or use the + in the Workspaces tab of the sidebar. Double-click one to open it its own way: a tab for each host or one tab of panes, in this window or a new one. Open As in its menu opens it another way this time only. It is also in Quick Connect (⌘K, by name) and Session ▸ Open Workspace. In the editor each host can have a command or snippet that is typed once it has connected (never again on a reconnect), and a workspace of panes can start with broadcast on. A host deleted since is skipped, and the workspace says so."
         ),
         (
             "arrow.triangle.branch", "Jump hosts",

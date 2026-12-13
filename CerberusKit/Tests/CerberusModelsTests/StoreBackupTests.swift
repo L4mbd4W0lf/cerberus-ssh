@@ -39,7 +39,7 @@ struct StoreBackupTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let all: [(any VersionedSchema.Type, String)] = [
             (CerberusSchemaV1.self, "1.0.0"), (CerberusSchemaV2.self, "1.1.0"), (CerberusSchemaV3.self, "1.2.0"),
-            (CerberusSchemaV4.self, "1.3.0"), (CerberusSchemaCurrent.self, "1.7.0"),
+            (CerberusSchemaV4.self, "1.3.0"), (CerberusSchemaCurrent.self, "1.8.0"),
         ]
         for (type, expected) in all {
             let url = dir.appendingPathComponent("v\(expected).store")
@@ -48,7 +48,7 @@ struct StoreBackupTests {
                                    configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
             #expect(StoreBackups.storedVersion(of: url) == expected)
         }
-        #expect(CerberusSchema.currentVersion == "1.7.0")
+        #expect(CerberusSchema.currentVersion == "1.8.0")
         #expect(StoreBackups.storedVersion(of: dir.appendingPathComponent("missing.store")) == nil)
     }
 

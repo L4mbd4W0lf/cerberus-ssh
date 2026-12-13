@@ -12,7 +12,7 @@ private enum PreFavouriteMigrationPlan: SchemaMigrationPlan {
 }
 
 @MainActor
-@Suite("Frozen schema (v1.7.0)")
+@Suite("Frozen schema (v1.8.0)")
 struct SchemaFreezeTests {
     /// The models as they stand. If this fails, a model changed. If it only added or dropped properties (optional
     /// or defaulted), or renamed one with `@Attribute(originalName:)`, SwiftData upgrades an old store itself: bump
@@ -96,6 +96,7 @@ SSHHost
   -> node: TreeNode? cascade inverse=host
   -> portForwards: PortForward? cascade inverse=host
 SavedWorkspace
+  broadcastsOnOpen: Bool
   createdAt: Date
   hostIDs: Array<UUID>
   id: UUID
@@ -104,6 +105,7 @@ SavedWorkspace
   openingRawValue: String
   reusesOpenSessions: Bool
   sortOrder: Int
+  startupData: Data?
 Snippet
   body: String
   id: UUID
@@ -156,7 +158,7 @@ VaultKey
 
     @Test("The plan has the one step that needs code, from the last version with groups")
     func planIsTheOneCustomStep() {
-        #expect(CerberusMigrationPlan.schemas.map { $0.versionIdentifier } == [Schema.Version(1, 3, 0), Schema.Version(1, 7, 0)])
+        #expect(CerberusMigrationPlan.schemas.map { $0.versionIdentifier } == [Schema.Version(1, 3, 0), Schema.Version(1, 8, 0)])
         #expect(CerberusMigrationPlan.stages.count == 1)
     }
 

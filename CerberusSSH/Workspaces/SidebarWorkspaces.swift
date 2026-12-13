@@ -221,7 +221,7 @@ struct SidebarWorkspaceList: View {
         let copy = SavedWorkspace(
             name: CopyName.of(original.name, among: workspaces.map(\.name)),
             hostIDs: original.hostIDs, opening: original.opening, reusesOpenSessions: original.reusesOpenSessions,
-            layout: original.layout, sortOrder: (workspaces.map(\.sortOrder).max() ?? 0) + 1
+            layout: original.layout, startups: original.startups, broadcastsOnOpen: original.broadcastsOnOpen, sortOrder: (workspaces.map(\.sortOrder).max() ?? 0) + 1
         )
         modelContext.insert(copy)
         modelContext.saveLogged()

@@ -153,7 +153,8 @@ final class WorkspacesTests: CerberusUITestCase {
         let choice = app.buttons["workspace-host-picker-\(name)"]
         wait(choice, "\(name) is not in the host picker")
         choice.click()
-        app.typeKey(.escape, modifierFlags: [])
+        // Closed by a click outside it: Escape goes wherever the keyboard is, which need not be the picker.
+        editor.staticTexts.matching(NSPredicate(format: "value IN %@ OR label IN %@", ["New Workspace", "Edit Workspace"], ["New Workspace", "Edit Workspace"])).firstMatch.click()
         waitGone(choice)
     }
 
@@ -249,5 +250,69 @@ final class WorkspacesTests: CerberusUITestCase {
         XCTAssertFalse(editor.staticTexts["workspace-editor-layout-note"].exists, "a note about panes for a workspace of tabs")
         editor.buttons["Cancel"].click()
         waitGone(editor)
+    }
+
+    @MainActor func testTheEditorKeepsACommandForEachHostAndBroadcastOnOpen() {
+        options.snippets = [(title: "Disk use", body: "df -h")]
+        launchWith([("deploy", ["web-1", "db-1"], "currentWindowPanes")])
+        wait(row("deploy"))
+        row("deploy").rightClick()
+        chooseContextItem("Edit…")
+        wait(editor)
+
+        let first = editor.textFields["workspace-editor-command-1"]
+        wait(first, "no command field for the first host")
+        first.click()
+        first.typeText("cd /srv/app")
+        // The second sends a snippet instead.
+        editor.descendants(matching: .any)["workspace-editor-snippet-2"].click()
+        app.menuItems["Disk use"].click()
+        wait(editor.staticTexts["Snippet: Disk use"], "the chosen snippet is not shown")
+        let broadcast = editor.checkBoxes["workspace-editor-broadcast"]
+        wait(broadcast, "no broadcast switch for a workspace of panes")
+        broadcast.click()
+        editor.buttons["workspace-editor-save"].click()
+        waitGone(editor)
+
+        // Reopened, it has kept all three.
+        row("deploy").rightClick()
+        chooseContextItem("Edit…")
+        wait(editor)
+        XCTAssertEqual(editor.textFields["workspace-editor-command-1"].value as? String, "cd /srv/app")
+        wait(editor.staticTexts["Snippet: Disk use"], "the snippet was not kept")
+        XCTAssertEqual(editor.checkBoxes["workspace-editor-broadcast"].value as? Int, 1, "broadcast on open was not kept")
+        editor.buttons["Cancel"].click()
+    }
+
+    // MARK: Elsewhere in the app
+
+    @MainActor func testQuickConnectFindsAWorkspaceByNameAndOpensIt() {
+        options.workspaces = [("deploy", ["web-1", "db-1"], "currentWindowPanes")]
+        launch()
+        wait(hostRow("web-1"))
+        app.typeKey("k", modifierFlags: .command)
+        wait(element("quick-connect-dropdown"))
+        // Not before anything is typed: then the list is recent hosts.
+        wait(element("quick-connect-row-web-1"))
+        XCTAssertFalse(element("quick-connect-workspace-deploy").exists, "a workspace is offered before anything is typed")
+
+        app.typeText("deplo")
+        wait(element("quick-connect-workspace-deploy"), "the workspace is not found by its name")
+        app.typeKey(.return, modifierFlags: [])
+        wait(tab("deploy", panes: 2), "Return did not open the workspace its own way")
+    }
+
+    @MainActor func testTheSessionMenuOpensAWorkspace() {
+        options.workspaces = [("pair", ["web-1", "db-1"], "currentWindowTabs")]
+        launch()
+        wait(hostRow("web-1"))
+        app.menuBars.menuBarItems["Session"].click()
+        let submenu = app.menuBars.menuItems["Open Workspace"]
+        wait(submenu, "no Open Workspace in the Session menu")
+        submenu.hover()
+        let item = app.menuBars.menuItems["pair"]
+        wait(item, "the workspace is not in the menu")
+        item.click()
+        wait(tab("web-1")); wait(tab("db-1"))
     }
 }

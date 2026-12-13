@@ -344,6 +344,22 @@ struct WorkspaceCommands: Commands {
                 Button("SFTP", systemImage: "folder") { app.openFilesForSelectedSession() }
                     .disabled(app.selectedSession == nil)
                 Divider()
+                Menu("Open Workspace", systemImage: "square.stack.3d.up") {
+                    let workspaces = app.savedWorkspaces()
+                    if workspaces.isEmpty {
+                        Button("No Workspaces") {}.disabled(true)
+                    }
+                    ForEach(workspaces, id: \.id) { workspace in
+                        Button(workspace.name.isEmpty ? "Untitled" : workspace.name) {
+                            Task { await app.open(workspace) { openWindow(value: $0) } }
+                        }
+                    }
+                    Divider()
+                    Button("Save Tab as Workspace…", systemImage: "square.and.arrow.down") {
+                        if let tab = app.selectedTab { app.saveTabAsWorkspace(tab.id) }
+                    }
+                    .disabled(app.selectedTab.map { !app.canSaveTabAsWorkspace($0.id) } ?? true)
+                }
                 Button("Rename Tab…", systemImage: "pencil") { app.beginRenamingSelectedTab() }
                     .disabled(app.selectedTab == nil)
                 Button("Toggle Broadcast Input", systemImage: "dot.radiowaves.left.and.right") { app.toggleBroadcastForSelectedTab() }

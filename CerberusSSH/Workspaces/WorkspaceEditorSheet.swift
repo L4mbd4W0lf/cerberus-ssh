@@ -11,6 +11,7 @@ struct WorkspaceEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Query private var hosts: [SSHHost]
     @Query private var workspaces: [SavedWorkspace]
+    @Query(sort: \Snippet.title) private var snippets: [Snippet]
 
     @State private var draft = WorkspaceDraft()
     /// The hosts as rows: an id of their own, since a host can be in the list twice.
@@ -21,6 +22,8 @@ struct WorkspaceEditorSheet: View {
     struct Entry: Identifiable, Equatable {
         let id = UUID()
         let hostID: UUID
+        /// What it types once connected; carried with the host when it is dragged to another place.
+        var startup: PaneStartup?
     }
 
     private var isNew: Bool { request.workspace == nil }
@@ -60,6 +63,8 @@ struct WorkspaceEditorSheet: View {
             .accessibilityIdentifier("workspace-editor-reuse")
 
             if draft.opening.opensAsPanes {
+                Toggle("Start with broadcast on, every pane ticked", isOn: $draft.broadcastsOnOpen)
+                    .accessibilityIdentifier("workspace-editor-broadcast")
                 Text(layoutNote)
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -81,7 +86,10 @@ struct WorkspaceEditorSheet: View {
             guard !started else { return }
             started = true
             draft = request.workspace.map(WorkspaceDraft.init) ?? request.draft
-            entries = draft.hostIDs.map { Entry(hostID: $0) }
+            let startups = draft.startups
+            entries = draft.hostIDs.enumerated().map { index, id in
+                Entry(hostID: id, startup: startups.indices.contains(index) ? startups[index] : nil)
+            }
         }
     }
 
@@ -99,12 +107,16 @@ struct WorkspaceEditorSheet: View {
             Text("Hosts").font(.subheadline.weight(.medium))
             List {
                 ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                    hostRow(entry, host: byID[entry.hostID], position: index + 1)
+                    VStack(alignment: .leading, spacing: 4) {
+                        hostRow(entry, host: byID[entry.hostID], position: index + 1)
+                        startupRow(entry, position: index + 1)
+                    }
+                    .padding(.vertical, 2)
                 }
                 .onMove { entries.move(fromOffsets: $0, toOffset: $1) }
             }
             .listStyle(.bordered(alternatesRowBackgrounds: true))
-            .frame(height: 160)
+            .frame(height: 220)
             .overlay {
                 if entries.isEmpty {
                     Text("No hosts yet").foregroundStyle(.secondary)
@@ -116,7 +128,7 @@ struct WorkspaceEditorSheet: View {
                     .accessibilityIdentifier("workspace-editor-add-host")
                     .popover(isPresented: $isPicking, arrowEdge: .bottom) {
                         HostPicker(hosts: byID.values.sorted(by: Self.byLabel)) { host in
-                            entries.append(Entry(hostID: host.id))
+                            entries.append(Entry(hostID: host.id, startup: nil))
                         }
                     }
                 Spacer()
@@ -153,6 +165,53 @@ struct WorkspaceEditorSheet: View {
         .accessibilityIdentifier("workspace-editor-host-\(host?.displayLabel ?? "missing")")
     }
 
+    /// What the host types once connected: a command typed here, or a snippet chosen from the menu.
+    private func startupRow(_ entry: Entry, position: Int) -> some View {
+        let binding = Binding<PaneStartup?>(
+            get: { entries.first { $0.id == entry.id }?.startup },
+            set: { value in
+                if let index = entries.firstIndex(where: { $0.id == entry.id }) { entries[index].startup = value }
+            }
+        )
+        return HStack(spacing: 6) {
+            Spacer().frame(width: 18)
+            if case .snippet(let id) = entry.startup {
+                let snippet = snippets.first { $0.id == id && !$0.isDeleted }
+                Label(snippet.map { "Snippet: \($0.title)" } ?? "A snippet that has been deleted", systemImage: "text.badge.plus")
+                    .font(.caption)
+                    .foregroundStyle(snippet == nil ? Color.statusWarning : Color.secondary)
+                Spacer(minLength: 4)
+                Button { binding.wrappedValue = nil } label: { Image(systemName: "xmark.circle.fill") }
+                    .buttonStyle(.borderless).foregroundStyle(.secondary)
+                    .help("Send nothing on open")
+                    .accessibilityLabel("Remove the snippet")
+            } else {
+                TextField("Command once connected (optional)", text: Binding(
+                    get: { if case .command(let text) = entry.startup { text } else { "" } },
+                    set: { binding.wrappedValue = $0.isEmpty ? nil : .command($0) }
+                ))
+                .textFieldStyle(.roundedBorder)
+                .font(.caption)
+                .accessibilityIdentifier("workspace-editor-command-\(position)")
+                if !snippets.isEmpty {
+                    Menu {
+                        ForEach(snippets.filter { !$0.isDeleted }, id: \.id) { snippet in
+                            Button(snippet.title) { binding.wrappedValue = .snippet(snippet.id) }
+                        }
+                    } label: {
+                        Image(systemName: "text.badge.plus")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .help("Send a snippet instead")
+                    .accessibilityLabel("Choose a snippet")
+                    .accessibilityIdentifier("workspace-editor-snippet-\(position)")
+                }
+            }
+        }
+        .help("Typed once, when the shell is ready; never again on a reconnect.")
+    }
+
     private static func byLabel(_ a: SSHHost, _ b: SSHHost) -> Bool {
         let comparison = a.displayLabel.localizedStandardCompare(b.displayLabel)
         return comparison == .orderedSame ? a.id.uuidString < b.id.uuidString : comparison == .orderedAscending
@@ -163,19 +222,22 @@ struct WorkspaceEditorSheet: View {
     private func save() {
         guard canSave else { return }
         let hostIDs = entries.map(\.hostID)
+        let startups = entries.map(\.startup)
         let layout = keepsLayout ? draft.layout : nil
+        let broadcasts = draft.opening.opensAsPanes && draft.broadcastsOnOpen
         if let workspace = request.workspace {
             workspace.name = trimmedName
-            workspace.setHosts(hostIDs)
+            workspace.setHosts(hostIDs, startups: startups)
             workspace.opening = draft.opening
             workspace.reusesOpenSessions = draft.reusesOpenSessions
+            workspace.broadcastsOnOpen = broadcasts
             // A layout the editor started with goes when the hosts change (`setHosts` drops it); none is added here.
             if layout == nil { workspace.layoutData = nil }
         } else {
             let live = workspaces.filter { !$0.isDeleted && $0.modelContext != nil }
             modelContext.insert(SavedWorkspace(
                 name: trimmedName, hostIDs: hostIDs, opening: draft.opening, reusesOpenSessions: draft.reusesOpenSessions,
-                layout: layout, sortOrder: (live.map(\.sortOrder).max() ?? -1) + 1
+                layout: layout, startups: startups, broadcastsOnOpen: broadcasts, sortOrder: (live.map(\.sortOrder).max() ?? -1) + 1
             ))
         }
         modelContext.saveLogged()

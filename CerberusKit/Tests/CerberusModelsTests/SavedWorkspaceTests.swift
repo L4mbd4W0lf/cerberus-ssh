@@ -133,4 +133,26 @@ struct SavedWorkspaceTests {
             #expect(ratios(even).allSatisfy { $0 >= PaneLayout.minimumRatio && $0 <= PaneLayout.maximumRatio })
         }
     }
+
+    @Test("What each host types on connect goes with it by position, and is always as long as the host list")
+    func startups() {
+        let a = UUID(), b = UUID(), c = UUID()
+        let workspace = SavedWorkspace(hostIDs: [a, b, c], startups: [.command("cd /srv"), nil, .snippet(c)])
+        #expect(workspace.startups == [.command("cd /srv"), nil, .snippet(c)])
+        workspace.hostIDs.append(UUID())
+        #expect(workspace.startups == [.command("cd /srv"), nil, .snippet(c), nil])
+        workspace.setHosts([b, a], startups: [nil, .command("top")])
+        #expect(workspace.startups == [nil, .command("top")])
+        workspace.setHosts([b, a], startups: [nil, nil])
+        #expect(workspace.startupData == nil, "nothing to send is stored as nothing")
+    }
+
+    @Test("A command is sent with Return; a snippet as the palette sends it, blanks at their defaults")
+    func startupBytes() throws {
+        #expect(PaneStartup.command("  tail -f /var/log/syslog \n").bytes(snippets: [:]) == Array("tail -f /var/log/syslog\r".utf8))
+        #expect(PaneStartup.command("   ").bytes(snippets: [:]) == nil)
+        let snippet = Snippet(title: "logs", body: "cd {{dir:/srv}}\nls", sendNewline: false)
+        #expect(PaneStartup.snippet(snippet.id).bytes(snippets: [snippet.id: snippet]) == Array("cd /srv\rls".utf8))
+        #expect(PaneStartup.snippet(UUID()).bytes(snippets: [snippet.id: snippet]) == nil, "a deleted snippet sends nothing")
+    }
 }

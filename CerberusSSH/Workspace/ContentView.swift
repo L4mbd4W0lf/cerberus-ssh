@@ -17,6 +17,7 @@ struct ContentView: View {
 
     @Query(sort: \SSHHost.name) private var hosts: [SSHHost]
     @Query private var nodes: [TreeNode]
+    @Query(sort: [SortDescriptor(\SavedWorkspace.sortOrder), SortDescriptor(\SavedWorkspace.createdAt)]) private var savedWorkspaces: [SavedWorkspace]
 
     @State private var sidebarSelections: [SidebarTab: Set<UUID>] = [:]
     @State private var sidebarKeys = SidebarKeyHandler()
@@ -686,7 +687,9 @@ struct ContentView: View {
 
     // MARK: Quick connect
 
-    private var quickResults: [SSHHost] { QuickConnect.results(quickQuery, in: hosts) }
+    private var quickResults: [QuickConnect.Result] {
+        QuickConnect.results(quickQuery, in: hosts, workspaces: savedWorkspaces.filter { !$0.isDeleted && $0.modelContext != nil })
+    }
 
     /// The field in the middle of the toolbar (⌘K puts the keyboard in it).
     private var quickConnectField: some View {
@@ -721,9 +724,21 @@ struct ContentView: View {
     private func openQuickResult() {
         let shown = quickResults
         guard shown.indices.contains(quickSelection) else { return }
-        let host = shown[quickSelection]
-        // ⇧ opens a window of its own, ⌥ splits beside the focused pane, and Return alone is a new tab.
         let flags = NSEvent.modifierFlags
+        let host: SSHHost
+        switch shown[quickSelection] {
+        case .host(let found):
+            host = found
+        case .workspace(let workspace):
+            // Its own way; ⇧ puts the same tabs or panes in a new window.
+            var opening: WorkspaceOpening?
+            if flags.contains(.shift) { opening = WorkspaceOpening(newWindow: true, panes: workspace.opening.opensAsPanes) }
+            closeQuickConnect()
+            let opens = openWindow
+            Task { await app.open(workspace, as: opening) { opens(value: $0) } }
+            return
+        }
+        // ⇧ opens a window of its own, ⌥ splits beside the focused pane, and Return alone is a new tab.
         let window = UUID()
         let placement: SessionPlacement
         var whenPlaced: (@MainActor () -> Void)?

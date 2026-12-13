@@ -11,6 +11,9 @@ struct WorkspaceDraft: Equatable {
     var reusesOpenSessions = false
     /// The split saved from a tab, for these hosts in this order. Kept only while the list is unchanged.
     var layout: SavedPaneLayout?
+    /// What each host types once connected, by position.
+    var startups: [PaneStartup?] = []
+    var broadcastsOnOpen = false
 
     init() {}
 
@@ -20,6 +23,8 @@ struct WorkspaceDraft: Equatable {
         opening = workspace.opening
         reusesOpenSessions = workspace.reusesOpenSessions
         layout = workspace.layout
+        startups = workspace.startups
+        broadcastsOnOpen = workspace.broadcastsOnOpen
     }
 }
 
@@ -61,12 +66,14 @@ extension AppModel {
             return
         }
 
+        let snippets = Dictionary(context.fetchLogged(FetchDescriptor<Snippet>()).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let startups = workspace.startups
         var deleted = 0
         var skipped: [String] = []
         var reused: [SessionViewModel] = []
         // One per host, in order; nil where nothing was opened for it.
         var made: [SessionViewModel?] = []
-        for host in hosts {
+        for (position, host) in hosts.enumerated() {
             guard let host else {
                 deleted += 1
                 made.append(nil)
@@ -83,7 +90,9 @@ extension AppModel {
                 continue
             }
             do {
-                made.append(try await makeSession(for: host))
+                let session = try await makeSession(for: host)
+                if let bytes = startups[position]?.bytes(snippets: snippets) { Self.sendOnceConnected(bytes, in: session) }
+                made.append(session)
             } catch {
                 CerberusLog.caught(error)
                 skipped.append("\(host.displayLabel): \(describe(error))")
@@ -104,6 +113,7 @@ extension AppModel {
                 let tab = WorkspaceTab(windowID: window, layout: layout, focusedSessionID: layout.leaves.first ?? first.id, name: name.isEmpty ? nil : name)
                 tabs.append(tab)
                 selectedTabIDs[window] = tab.id
+                if workspace.broadcastsOnOpen, layout.count > 1 { broadcastSets[tab.id] = Set(layout.leaves) }
             } else {
                 var firstTab: UUID?
                 for session in opened {
@@ -131,6 +141,24 @@ extension AppModel {
         for session in opened { Task { await session.start() } }
     }
 
+    /// Types `bytes` into the session's shell the first time it is ready (after the host's own initial command), and
+    /// never again: not on a reconnect, which must not run a command a second time.
+    private static func sendOnceConnected(_ bytes: [UInt8], in session: SessionViewModel) {
+        final class Once { var done = false }
+        let once = Once()
+        let previous = session.onConnected
+        session.onConnected = { [weak session] in
+            previous?()
+            guard !once.done, let session else { return }
+            once.done = true
+            Task {
+                do { try await session.connection.send(bytes) } catch {
+                    CerberusLog.warning("workspace", "could not send the command on open to \(session.title): \(CerberusLog.describe(error))")
+                }
+            }
+        }
+    }
+
     /// The one message for what was left out, or nil when everything opened.
     static func workspaceProblems(name: String, deleted: Int, skipped: [String]) -> String? {
         var lines = skipped
@@ -156,6 +184,7 @@ extension AppModel {
         if panes.count > 1 {
             draft.opening = .currentWindowPanes
             draft.layout = SavedPaneLayout(tab.layout)
+            draft.broadcastsOnOpen = isBroadcasting(tab: tab.id)
         }
         return draft
     }
@@ -168,4 +197,15 @@ extension AppModel {
 
     /// Whether the tab can be saved as a workspace: a terminal tab, every pane of it still open.
     func canSaveTabAsWorkspace(_ id: UUID) -> Bool { workspaceDraft(fromTab: id) != nil }
+}
+
+extension AppModel {
+    /// Every saved workspace, in the sidebar's order, for what has no query of its own (the menu bar). Read again
+    /// whenever the catalogue is saved.
+    func savedWorkspaces() -> [SavedWorkspace] {
+        _ = catalogueRevision
+        guard let context else { return [] }
+        let descriptor = FetchDescriptor<SavedWorkspace>(sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)])
+        return context.fetchLogged(descriptor).filter { !$0.isDeleted }
+    }
 }

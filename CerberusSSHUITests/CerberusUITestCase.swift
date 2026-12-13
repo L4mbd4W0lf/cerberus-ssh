@@ -134,6 +134,8 @@ class CerberusUITestCase: XCTestCase {
         var snippets: [(title: String, body: String)] = []
         /// Saved workspaces: name, hosts by name, and how each opens (a `WorkspaceOpening` raw value).
         var workspaces: [(name: String, hosts: [String], opening: String)] = []
+        /// More about a workspace above, by its name: a command for each host ("" for none) and broadcast on open.
+        var workspaceExtras: [String: (commands: [String], broadcast: Bool)] = [:]
         /// Migration backups to have on disk, by the version each came from (see `UITesting.Scenario.migrationBackups`).
         var migrationBackups: [String] = []
         /// `light` or `dark` whatever the Mac is set to (see `UITesting.Scenario.appearance`).
@@ -197,7 +199,14 @@ class CerberusUITestCase: XCTestCase {
         if !options.favourites.isEmpty { scenario["favourites"] = options.favourites }
         if !options.migrationBackups.isEmpty { scenario["migrationBackups"] = options.migrationBackups }
         if !options.workspaces.isEmpty {
-            scenario["workspaces"] = options.workspaces.map { ["name": $0.name, "hosts": $0.hosts, "opening": $0.opening] as [String: Any] }
+            scenario["workspaces"] = options.workspaces.map { workspace -> [String: Any] in
+                var object: [String: Any] = ["name": workspace.name, "hosts": workspace.hosts, "opening": workspace.opening]
+                if let extras = options.workspaceExtras[workspace.name] {
+                    object["commands"] = extras.commands
+                    object["broadcast"] = extras.broadcast
+                }
+                return object
+            }
         }
         if !options.snippets.isEmpty { scenario["snippets"] = options.snippets.map { ["title": $0.title, "body": $0.body] } }
         if let appearance = options.appearance { scenario["appearance"] = appearance }

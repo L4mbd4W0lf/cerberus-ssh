@@ -37,10 +37,11 @@ public enum CerberusSchemaV4: VersionedSchema {
 /// node holds the host), so what a host was filed under (`group`) is its node's parent. SwiftData cannot make that
 /// change itself, so the step from 1.3.0 is custom: see `CerberusTreeMigration`. 1.5.0: ``TreeNode/sortOrder``, which
 /// SwiftData adds by itself. 1.6.0: ``SSHHost/usesNoAuthentication`` and ``SSHHost/noAuthenticationUsername``, likewise.
-/// 1.7.0: ``SavedWorkspace``, a new entity, which SwiftData adds by itself.
+/// 1.7.0: ``SavedWorkspace``, a new entity, which SwiftData adds by itself. 1.8.0: its ``SavedWorkspace/startupData``
+/// and ``SavedWorkspace/broadcastsOnOpen``, likewise.
 /// Bump the version when the models change in any way (see above).
 public enum CerberusSchemaCurrent: VersionedSchema {
-    public static let versionIdentifier = Schema.Version(1, 7, 0)
+    public static let versionIdentifier = Schema.Version(1, 8, 0)
     public static var models: [any PersistentModel.Type] { CerberusSchema.allModels }
 }
 

@@ -62,6 +62,9 @@ enum UITesting {
             var hosts: [String]
             var opening = "currentWindowTabs"
             var reusesOpenSessions = false
+            /// A command for each host, by position; empty for none.
+            var commands: [String] = []
+            var broadcastsOnOpen = false
         }
         /// The performance gate: many sessions at once, each flooding the screen.
         var perf: PerfPlan?
@@ -95,7 +98,8 @@ enum UITesting {
             workspaces = (object["workspaces"] as? [[String: Any]] ?? []).map {
                 WorkspaceSeed(
                     name: $0["name"] as? String ?? "", hosts: $0["hosts"] as? [String] ?? [],
-                    opening: $0["opening"] as? String ?? "currentWindowTabs", reusesOpenSessions: $0["reuse"] as? Bool ?? false
+                    opening: $0["opening"] as? String ?? "currentWindowTabs", reusesOpenSessions: $0["reuse"] as? Bool ?? false,
+                    commands: $0["commands"] as? [String] ?? [], broadcastsOnOpen: $0["broadcast"] as? Bool ?? false
                 )
             }
             appearance = object["appearance"] as? String
@@ -250,7 +254,11 @@ enum UITesting {
         if seed != "basic" { await populateLive(context: context, vault: vault, trust: seed == "live" ? .correct : seed == "live-mismatch" ? .wrong : seed == "live-mismatch-partway" ? .partway : .none, folder: production) }
         for snippet in scenario.snippets { context.insert(Snippet(title: snippet.title, body: snippet.body)) }
         for (index, seed) in scenario.workspaces.enumerated() {
-            let workspace = SavedWorkspace(name: seed.name, hostIDs: seed.hosts.map(stableID), reusesOpenSessions: seed.reusesOpenSessions, sortOrder: index)
+            let workspace = SavedWorkspace(
+                name: seed.name, hostIDs: seed.hosts.map(stableID), reusesOpenSessions: seed.reusesOpenSessions,
+                startups: seed.commands.map { $0.isEmpty ? nil : PaneStartup.command($0) }, broadcastsOnOpen: seed.broadcastsOnOpen,
+                sortOrder: index
+            )
             workspace.openingRawValue = seed.opening
             context.insert(workspace)
         }
