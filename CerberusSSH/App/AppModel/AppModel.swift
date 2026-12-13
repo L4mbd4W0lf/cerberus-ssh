@@ -129,6 +129,10 @@ final class AppModel {
     var helpPage = HelpPage.shortcuts
     /// Which Settings tab is showing; set before opening Settings to land on one.
     var settingsTab = SettingsTab.backup
+    /// The setting the Settings window should scroll to and highlight (a search result chosen, or gone back to).
+    var settingsJump: SettingsJump?
+    /// What is typed in the Settings sidebar's search field.
+    var settingsSearch = ""
     var isShowingSnippets = false
 
     /// Tabs that are broadcasting, and which of their panes take part. A tab with no entry

@@ -237,7 +237,7 @@ private struct GettingStarted: View {
                 )
                 menuRow(
                     "Settings (⌘,)",
-                    "Identities, keys, appearance, behaviour, snippets, session recordings and more"
+                    "Identities, keys, appearance, behaviour, snippets, session recordings and more. Search its sidebar (⌘F) to find a setting"
                 )
             }
             .padding(20)
@@ -285,6 +285,10 @@ private struct Tips: View {
         (
             "magnifyingglass", "Search with tags",
             "Type in the filter field at the bottom of the Hosts tab. Words match names, addresses, users, folders and notes. A word starting with # is a tag: #prod #eu narrows to hosts with both, and it narrows as you type. The filter text is kept when you leave Hosts and return; Favourites and Port Forwards have no filter and always show all their rows."
+        ),
+        (
+            "gearshape", "Find a setting",
+            "In Settings, type in the search field at the top of the sidebar, or press ⌘F there. It finds settings by name and by words you might use for them (dark, history, OSC 52), and categories by name. Choose a result, or press Return for the first, and Settings opens it scrolled to that setting, which is highlighted for a moment. Back returns to where you were, and Escape empties the field."
         ),
         (
             "star", "Favourites",

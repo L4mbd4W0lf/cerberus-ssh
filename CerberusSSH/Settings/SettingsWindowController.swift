@@ -4,48 +4,66 @@ import Observation
 import SwiftData
 import SwiftUI
 
-/// The categories shown in the Settings window, in order, for the Back and Forward buttons.
+/// Where the Settings window has been, in order, for the Back and Forward buttons: each category shown, and each
+/// setting jumped to from search.
 ///
-/// It follows `AppModel.settingsTab` rather than driving it: whatever chooses a category (the sidebar, a menu item, a
-/// quick action) is recorded as a visit, and going back or forward only moves within what was recorded.
+/// It follows `AppModel.settingsLocation` rather than driving it: whatever chooses a category or a setting (the sidebar,
+/// a search result, a menu item, a quick action) is recorded as a visit, and going back or forward only moves within
+/// what was recorded.
 struct SettingsHistory: Equatable {
-    private(set) var entries: [SettingsTab]
+    private(set) var entries: [SettingsLocation]
     private(set) var index = 0
 
-    init(start: SettingsTab) { entries = [start] }
+    init(start: SettingsLocation) { entries = [start] }
 
-    var current: SettingsTab { entries[index] }
+    var current: SettingsLocation { entries[index] }
     var canGoBack: Bool { index > 0 }
     var canGoForward: Bool { index < entries.count - 1 }
 
-    /// Records a category being shown. Showing the one that is already current is not a visit, which is also how
-    /// going back or forward is told apart from a new choice.
-    mutating func show(_ tab: SettingsTab) {
-        guard tab != current else { return }
+    /// Records a place being shown. Showing the one that is already current is not a visit, which is also how going
+    /// back or forward is told apart from a new choice.
+    mutating func show(_ location: SettingsLocation) {
+        guard location != current else { return }
         entries.removeSubrange((index + 1)...)
-        entries.append(tab)
+        entries.append(location)
         index += 1
     }
 
-    mutating func back() -> SettingsTab? {
+    mutating func back() -> SettingsLocation? {
         guard canGoBack else { return nil }
         index -= 1
         return current
     }
 
-    mutating func forward() -> SettingsTab? {
+    mutating func forward() -> SettingsLocation? {
         guard canGoForward else { return nil }
         index += 1
         return current
     }
 }
 
-/// Asks the Settings sidebar to take the keyboard, each time the window is opened (as System Settings does). Left to
-/// itself the window gave it to the first control of the pane, which for About is a link, shown with a focus ring.
+/// Asks the Settings sidebar to take the keyboard: its list each time the window is opened (as System Settings does;
+/// left to itself the window gave it to the first control of the pane, which for About is a link, shown with a focus
+/// ring), and its search field for ⌘F.
 @MainActor
 @Observable
 final class SettingsSidebarFocus {
     var requests = 0
+    var searchRequests = 0
+}
+
+/// The Settings window. ⌘F goes to the search field here, not to Find in the terminal: the window is offered key
+/// equivalents before the menu bar is, and a sheet in front of it is a window of its own, so its fields keep ⌘F.
+private final class SettingsWindow: NSWindow {
+    var onFind: (() -> Void)?
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.type == .keyDown, AppShortcut.find.matches(event), let onFind {
+            onFind()
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
 }
 
 /// The Settings split view. The sidebar has a fixed width and can never be collapsed: by dragging its edge, by
@@ -102,13 +120,13 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTo
     /// Starts the Back and Forward history again from the category showing (a UI test's reset).
     static func resetHistory() {
         guard let controller = shared else { return }
-        controller.history = SettingsHistory(start: controller.app.settingsTab)
+        controller.history = SettingsHistory(start: controller.app.settingsLocation)
         controller.window?.toolbar?.validateVisibleItems()
     }
 
     private init(app: AppModel, container: ModelContainer) {
         self.app = app
-        history = SettingsHistory(start: app.settingsTab)
+        history = SettingsHistory(start: app.settingsLocation)
 
         let sidebar = NSHostingController(rootView: SettingsSidebar(focus: focus).environment(app).modelContainer(container))
         let detail = NSHostingController(rootView: SettingsDetail().environment(app).modelContainer(container))
@@ -126,7 +144,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTo
         split.addSplitViewItem(sidebarItem)
         split.addSplitViewItem(NSSplitViewItem(viewController: detail))
 
-        let window = NSWindow(contentRect: NSRect(origin: .zero, size: Self.size),
+        let window = SettingsWindow(contentRect: NSRect(origin: .zero, size: Self.size),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered, defer: false)
         window.contentViewController = split
@@ -144,6 +162,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTo
         super.init(window: window)
 
         window.delegate = self
+        window.onFind = { [focus] in focus.searchRequests += 1 }
         let toolbar = NSToolbar(identifier: "settings")
         toolbar.delegate = self
         toolbar.displayMode = .iconOnly
@@ -153,8 +172,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTo
         window.setFrameAutosaveName("Settings")
 
         observation = Task { [weak self, app] in
-            for await tab in Observations({ app.settingsTab }) {
-                self?.shown(tab)
+            for await location in Observations({ app.settingsLocation }) {
+                self?.shown(location)
             }
         }
     }
@@ -168,29 +187,29 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTo
         if !wasVisible { focus.requests += 1 }
     }
 
-    private func shown(_ tab: SettingsTab) {
-        history.show(tab)
-        window?.title = tab.title
+    private func shown(_ location: SettingsLocation) {
+        history.show(location)
+        window?.title = location.tab.title
         window?.toolbar?.validateVisibleItems()
     }
 
     @objc private func goBack(_ sender: Any?) {
-        guard let tab = history.back() else { return }
-        app.settingsTab = tab
-        shown(tab)
+        guard let location = history.back() else { return }
+        app.showSettings(location)
+        shown(location)
     }
 
     @objc private func goForward(_ sender: Any?) {
-        guard let tab = history.forward() else { return }
-        app.settingsTab = tab
-        shown(tab)
+        guard let location = history.forward() else { return }
+        app.showSettings(location)
+        shown(location)
     }
 
     // MARK: NSWindowDelegate
 
     /// Each opening starts a fresh history, as in System Settings.
     func windowWillClose(_ notification: Notification) {
-        history = SettingsHistory(start: app.settingsTab)
+        history = SettingsHistory(start: app.settingsLocation)
     }
 
     // MARK: NSToolbarDelegate
@@ -231,7 +250,30 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTo
 extension AppModel {
     /// Opens the Settings window (⌘,), on `tab` when one is given.
     func openSettings(_ tab: SettingsTab? = nil) {
-        if let tab { settingsTab = tab }
+        if let tab { chooseSettingsTab(tab) }
         SettingsWindowController.show(app: self)
+    }
+
+    /// Shows a category from its top, leaving behind any setting jumped to before.
+    func chooseSettingsTab(_ tab: SettingsTab) {
+        settingsJump = nil
+        settingsTab = tab
+    }
+
+    /// Shows the category a setting is in, scrolled to that setting, which is highlighted briefly.
+    func jumpToSetting(_ anchor: SettingsAnchor) {
+        settingsTab = anchor.tab
+        settingsJump = SettingsJump(anchor: anchor, serial: (settingsJump?.serial ?? 0) + 1)
+    }
+
+    /// Where Settings is: the category showing, and the setting jumped to in it, if any.
+    var settingsLocation: SettingsLocation {
+        let anchor = settingsJump.flatMap { $0.anchor.tab == settingsTab ? $0.anchor : nil }
+        return SettingsLocation(tab: settingsTab, anchor: anchor)
+    }
+
+    /// Goes back to a place Settings has been (Back and Forward).
+    func showSettings(_ location: SettingsLocation) {
+        if let anchor = location.anchor { jumpToSetting(anchor) } else { chooseSettingsTab(location.tab) }
     }
 }

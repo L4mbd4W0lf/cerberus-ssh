@@ -86,6 +86,7 @@ struct CustomThemesSection: View {
                 ) { importPresets() }
                 .accessibilityIdentifier("themes-import")
             }
+            .settingsAnchor(.customThemes)
             if let notice {
                 Text(notice).font(.caption).foregroundStyle(.secondary)
             }

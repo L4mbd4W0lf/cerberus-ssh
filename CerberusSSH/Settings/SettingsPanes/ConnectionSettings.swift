@@ -17,6 +17,7 @@ struct ConnectionSettings: View {
                     Text("Detailed  (like ssh -vv)").tag(2)
                     Text("Debug  (like ssh -vvv)").tag(3)
                 }
+                .settingsAnchor(.logVerbosity)
                 .pickerStyle(.radioGroup)
 
                 Text(explanation)

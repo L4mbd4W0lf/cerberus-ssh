@@ -39,6 +39,7 @@ struct AboutSettings: View {
                 Picker("Document", selection: $document) {
                     ForEach(LegalDocument.licences) { Text($0.title).tag($0) }
                 }
+                .settingsAnchor(.licences)
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .accessibilityIdentifier("acknowledgements-picker")
@@ -65,6 +66,7 @@ struct AboutSettings: View {
                 .accessibilityHidden(true)
             Text("CerberusSSH").font(.title2.bold())
             Text("Version \(Self.info("CFBundleShortVersionString")) (\(Self.info("CFBundleVersion")))")
+                .settingsAnchor(.version)
                 .foregroundStyle(.secondary)
                 .textSelection(.enabled)
                 .accessibilityIdentifier("about-version")

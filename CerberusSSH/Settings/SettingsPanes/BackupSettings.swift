@@ -83,6 +83,7 @@ struct BackupSettings: View {
                     .disabled(!hasSavedPassphrase)
                     .accessibilityIdentifier("backup-clear-passphrase")
                 }
+                .settingsAnchor(.exportBackup)
                 Text(
                     "A .cerberusvault file is sealed with a passphrase you choose. It restores on any Mac, so keep a copy somewhere other than this Mac."
                 )
@@ -92,6 +93,7 @@ struct BackupSettings: View {
                         ? "Clear Saved Passphrase removes the backup passphrase from the Keychain, and from your other Macs if it is shared. It cannot be shown to you again, so if you do not remember it, every backup made with it can never be opened. Automatic backups stop until you save a passphrase again, and importing will ask you to type it."
                         : "No backup passphrase is saved in the Keychain. Save one from the export sheet and importing will try it first."
                 )
+                .settingsAnchor(.clearPassphrase)
                 .font(.caption).foregroundStyle(
                     hasSavedPassphrase ? Color.statusWarning : .secondary
                 )

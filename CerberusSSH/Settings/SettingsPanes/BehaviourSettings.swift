@@ -84,6 +84,7 @@ struct BehaviourSettingsView: View {
                 Picker("Ask for Touch ID or password", selection: policy) {
                     ForEach(GatePolicy.allCases) { Text($0.title).tag($0) }
                 }
+                .settingsAnchor(.gatePolicy)
                 Text((allSettings.first?.gatePolicy ?? .default).explanation)
                     .font(.caption).foregroundStyle(.secondary)
                 if let securityNote {
@@ -98,6 +99,7 @@ struct BehaviourSettingsView: View {
                     "Reopen tabs and windows when CerberusSSH starts",
                     isOn: $reopensWorkspace
                 )
+                .settingsAnchor(.reopenWorkspace)
                 .accessibilityIdentifier("behaviour-reopen")
                 // Turned on, what is open now is remembered at once; turned off, what was remembered is forgotten.
                 .onChange(of: reopensWorkspace) { app.saveWorkspace() }
@@ -109,6 +111,7 @@ struct BehaviourSettingsView: View {
                     "Ask before closing a tab or window, or quitting, with live connections",
                     isOn: $confirmsClosing
                 )
+                .settingsAnchor(.confirmClosing)
                 .accessibilityIdentifier("behaviour-confirm-close")
                 Text(
                     "Also asks when a file tab still has transfers running. Closing a tab is asked about when you close it; closing a window or quitting says how many connections will end."
@@ -118,6 +121,7 @@ struct BehaviourSettingsView: View {
 
             Section("Terminal") {
                 Toggle("Copy text to the clipboard when it is selected", isOn: $copiesOnSelect)
+                    .settingsAnchor(.copyOnSelect)
                     .accessibilityIdentifier("behaviour-copy-on-select")
                 Text(
                     "Selecting text with the mouse copies it, as in most terminals. Turn this off to copy only with ⌘C or the right-click menu."
@@ -127,6 +131,7 @@ struct BehaviourSettingsView: View {
 
             Section("Files") {
                 TextEditorPicker()
+                    .settingsAnchor(.textEditor)
                 Text(
                     "A file tab's Edit opens files in this app, whatever kind of file they are, so a script is opened to be edited and never run."
                 )
@@ -137,6 +142,7 @@ struct BehaviourSettingsView: View {
                 Picker("Sort hosts and folders by", selection: $hostOrder) {
                     HostSortOrderChoices()
                 }
+                .settingsAnchor(.hostOrder)
                 .accessibilityIdentifier("behaviour-host-order")
                 Text(
                     hostOrder.explanation
@@ -147,6 +153,7 @@ struct BehaviourSettingsView: View {
                     "Collapse subfolders too when closing a folder",
                     isOn: $collapsesSubfolders
                 )
+                .settingsAnchor(.collapseSubfolders)
                 Text(
                     "Double-click a folder to close it. With this on, the folders inside it are closed as well, so opening it again shows them closed. With it off they stay as they were."
                 )

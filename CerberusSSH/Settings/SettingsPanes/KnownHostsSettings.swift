@@ -44,6 +44,7 @@ struct KnownHostsSettings: View {
                 Button("Import…", systemImage: "square.and.arrow.down") {
                     isImporting = true
                 }
+                .settingsAnchor(.importKnownHosts)
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
             Divider()

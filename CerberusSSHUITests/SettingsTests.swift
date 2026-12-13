@@ -419,3 +419,79 @@ final class WelcomeQuickActionTests: CerberusUITestCase {
         }
     }
 }
+
+final class SettingsSearchTests: CerberusUITestCase {
+    private var searchField: XCUIElement { settingsWindow.textFields["settings-search"] }
+
+    private func result(_ anchor: String) -> XCUIElement {
+        settingsWindow.descendants(matching: .any).matching(identifier: "settings-result-\(anchor)").firstMatch
+    }
+
+    private func search(_ text: String) {
+        wait(searchField, "no search field in the sidebar")
+        searchField.click()
+        searchField.typeKey("a", modifierFlags: .command)
+        searchField.typeText(text)
+    }
+
+    /// A setting found by a word it is known by opens its category scrolled to it, at the bottom of a long pane, and
+    /// Back returns to where Settings was.
+    @MainActor func testChoosingAResultOpensItsCategoryScrolledToTheSetting() {
+        launch()
+        openSettings(tab: "Backup")
+        search("history")
+        let scrollback = result("scrollback")
+        wait(scrollback, "searching for history did not find Scrollback")
+        scrollback.click()
+        let lines = settingsWindow.staticTexts.matching(NSPredicate(format: "value ENDSWITH ' lines'")).firstMatch
+        wait(lines, "the Appearance pane did not open")
+        eventually("the scrollback setting was not scrolled into view") { lines.isHittable }
+
+        let back = settingsWindow.toolbars.buttons["Back"]
+        back.click()
+        wait(settingsWindow.buttons["Export Backup…"], "Back did not return to Backup")
+        eventually("Forward is not enabled after going back") { settingsWindow.toolbars.buttons["Forward"].isEnabled }
+    }
+
+    /// Return opens the first result, Escape empties the field and brings the categories back, and a category is found
+    /// by its name.
+    @MainActor func testReturnOpensTheFirstResultAndEscapeClears() {
+        launch()
+        openSettings(tab: "Backup")
+        search("erase\r")
+        let erase = settingsWindow.buttons["Erase All Data…"]
+        wait(erase, "Return did not open Erase all data")
+        eventually("Erase All Data was not scrolled into view") { erase.isHittable }
+
+        search("keys")
+        wait(settingsTab("Keys"), "the Keys category is not among the results")
+        wait(result("generateKey"), "Generate a key is not among the results")
+        XCTAssertFalse(settingsTab("Appearance").exists, "a category that does not match is listed")
+
+        searchField.typeKey(.escape, modifierFlags: [])
+        wait(settingsTab("Appearance"), "Escape did not bring the categories back")
+        XCTAssertEqual(searchField.value as? String ?? "", "", "Escape did not empty the field")
+    }
+
+    /// Nothing found says so, and the categories are still there to choose from.
+    @MainActor func testNoResultsSaysSoAndKeepsTheCategories() {
+        launch()
+        openSettings(tab: "Backup")
+        search("qqzx")
+        wait(settingsWindow.descendants(matching: .any).matching(identifier: "settings-search-empty").firstMatch,
+             "nothing found was not said")
+        let keys = settingsTab("Keys")
+        wait(keys, "the categories are gone when nothing is found")
+        keys.click()
+        wait(settingsWindow.buttons["Generate…"], "the Keys category did not open")
+    }
+
+    /// ⌘F in Settings goes to the search field, not to Find in the terminal.
+    @MainActor func testCommandFGoesToTheSearchField() {
+        launch()
+        openSettings(tab: "Behaviour")
+        app.typeKey("f", modifierFlags: .command)
+        app.typeText("cursor")
+        wait(result("cursor"), "⌘F did not put the keyboard in the search field")
+    }
+}

@@ -36,6 +36,7 @@ struct IdentitiesSettings: View {
                 Button("New Identity…", systemImage: "person.badge.plus") {
                     isAdding = true
                 }
+                .settingsAnchor(.newIdentity)
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
             Divider()

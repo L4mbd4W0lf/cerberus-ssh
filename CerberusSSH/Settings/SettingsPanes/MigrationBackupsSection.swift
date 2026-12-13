@@ -21,6 +21,7 @@ struct MigrationBackupsSection: View {
             Text(
                 "When CerberusSSH opens a catalogue written by an older version, it first copies it here, named after that version, so a migration that goes wrong can be undone. Re-migrate puts a copy back as the catalogue and migrates it again the next time CerberusSSH starts; what you have now is kept as a backup first. A copy holds what the catalogue holds, saved passwords and keys sealed, so delete the ones you no longer need."
             )
+            .settingsAnchor(.migrationBackups)
             .font(.caption).foregroundStyle(.secondary)
 
             if backups.isEmpty {

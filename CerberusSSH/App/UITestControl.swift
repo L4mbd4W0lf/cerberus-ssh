@@ -99,6 +99,8 @@ extension AppModel {
         isShowingSnippets = false
         sidebarTabRequest = nil
         settingsTab = .backup
+        settingsJump = nil
+        settingsSearch = ""
         SettingsWindowController.resetHistory()
         helpPage = .shortcuts
         lastGateApproval = nil

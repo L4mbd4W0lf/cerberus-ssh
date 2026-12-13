@@ -120,6 +120,7 @@ struct AppearanceSettings: View {
                 Picker("Appearance", selection: $appAppearance) {
                     ForEach(AppAppearance.allCases) { Text($0.title).tag($0) }
                 }
+                .settingsAnchor(.appAppearance)
                 .accessibilityIdentifier("app-appearance")
                 Text("Light or Dark keeps the app that way whatever macOS is set to.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -129,11 +130,13 @@ struct AppearanceSettings: View {
                 Picker("Default theme", selection: $settings.defaultThemeID) {
                     ForEach(app.allThemes) { Text($0.name).tag($0.id) }
                 }
+                .settingsAnchor(.defaultTheme)
                 .accessibilityIdentifier("default-theme")
                 Toggle(
                     "Follow the app's light or dark appearance",
                     isOn: $followsSystemTheme
                 )
+                .settingsAnchor(.followAppearance)
                 Text(
                     followsSystemTheme && !ThemeCatalog.hasCounterpart(chosen)
                         ? "\(chosen.name) has only one look, so it stays as it is."
@@ -179,6 +182,7 @@ struct AppearanceSettings: View {
                         )
                     }
                 }
+                .settingsAnchor(.font)
                 if let chosen = fonts.all.first(where: {
                     $0.postScriptName == settings.fontName
                 }), !chosen.isFixedWidth {
@@ -191,11 +195,13 @@ struct AppearanceSettings: View {
                 Stepper(value: $settings.fontSize, in: 9...32, step: 1) {
                     Text("Size: \(Int(settings.fontSize)) pt")
                 }
+                .settingsAnchor(.fontSize)
                 Picker("Cursor", selection: $settings.cursorStyle) {
                     ForEach(TerminalCursorStyle.allCases, id: \.self) {
                         Text($0.displayName).tag($0)
                     }
                 }
+                .settingsAnchor(.cursor)
                 if reduceMotion
                     && settings.cursorStyle.steady != settings.cursorStyle
                 {
@@ -211,6 +217,7 @@ struct AppearanceSettings: View {
                     "Ask before pasting multiple lines",
                     isOn: $settings.confirmMultilinePaste
                 )
+                .settingsAnchor(.multilinePaste)
                 Text(
                     "Each line of a multi-line paste can run as soon as it arrives. Text with hidden control characters always asks."
                 )
@@ -219,6 +226,7 @@ struct AppearanceSettings: View {
                     "Let programs on the server change my clipboard",
                     isOn: $settings.allowRemoteClipboardWrite
                 )
+                .settingsAnchor(.remoteClipboard)
                 Text(
                     "Off by default. A hostile or compromised server could otherwise silently replace what you copy (OSC 52)."
                 )
@@ -233,6 +241,7 @@ struct AppearanceSettings: View {
                 ) {
                     Text("\(settings.scrollbackLines.formatted()) lines")
                 }
+                .settingsAnchor(.scrollback)
                 Text("Kept in memory only, per session.")
                     .font(.caption).foregroundStyle(.secondary)
             }

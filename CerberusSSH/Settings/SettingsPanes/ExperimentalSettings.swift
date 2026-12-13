@@ -21,6 +21,7 @@ struct ExperimentalSettingsView: View {
 
             Section("Terminal") {
                 Toggle("Option-Left and Option-Right jump a word", isOn: $jumpsWordsWithOptionArrows)
+                    .settingsAnchor(.optionArrows)
                     .accessibilityIdentifier("experimental-option-arrow-word-jump")
                 Text(
                     "Sends the word motions that line editors understand out of the box (Esc-B and Esc-F, as Terminal.app does), so word jumps also work in programs such as the mysql client. With this off, the xterm form is sent, which some of them show as \u{201C};3D\u{201D}. Takes effect in open terminals straight away."

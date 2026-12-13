@@ -130,9 +130,11 @@ struct AutoBackupSection: View {
         Section("Automatic backups") {
             if !hasFirstBackup && !enabled {
                 Text("Make your first backup above. Once you have, CerberusSSH can keep making them for you into a folder you choose.")
+                    .settingsAnchor(.automaticBackups)
                     .font(.callout).foregroundStyle(.secondary)
             } else if !enabled {
                 Button("Set Up Automatic Backups…", systemImage: "clock.arrow.2.circlepath") { isSettingUp = true }
+                    .settingsAnchor(.automaticBackups)
                 Text("Saves a fresh encrypted backup to a folder on a schedule, and removes the oldest ones, so a recent copy is always there.")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
@@ -140,6 +142,7 @@ struct AutoBackupSection: View {
                     Text(folder).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
                         .lineLimit(1).truncationMode(.middle)
                 }
+                .settingsAnchor(.automaticBackups)
                 LabeledContent("Schedule", value: "\(frequency.title), keeping the last \(keep)")
                 LabeledContent("Last automatic backup") {
                     if let last { Text(last.formatted(date: .abbreviated, time: .shortened)) }

@@ -82,7 +82,7 @@ public enum ShortcutCatalog {
         Section(title: "Working in a terminal", systemImage: "terminal", shortcuts: [
             .init("⌘C", "Copy the selected text"),
             .init("⌘V", "Paste (multi-line pastes ask first)"),
-            .init(.find, "Find in the scrollback", menu: "Edit"),
+            .init(.find, "Find in the scrollback (in Settings: search the settings)", menu: "Edit"),
             .init(.findNext, "Find next", menu: "Edit"),
             .init(.findPrevious, "Find previous", menu: "Edit"),
             .init(.biggerText, "Bigger text", menu: "Terminal"),

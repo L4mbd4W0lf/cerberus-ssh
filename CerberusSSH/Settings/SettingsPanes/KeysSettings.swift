@@ -58,9 +58,11 @@ struct KeysSettings: View {
                 Button("Import…", systemImage: "square.and.arrow.down") {
                     isImporting = true
                 }
+                .settingsAnchor(.importKey)
                 Button("Generate…", systemImage: "sparkles") {
                     isGenerating = true
                 }
+                .settingsAnchor(.generateKey)
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
             Divider()

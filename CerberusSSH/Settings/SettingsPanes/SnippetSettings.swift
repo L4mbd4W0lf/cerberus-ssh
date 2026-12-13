@@ -72,6 +72,7 @@ struct SnippetsSettings: View {
                     .secondary
                 )
             }
+            .settingsAnchor(.newSnippet)
             .padding(10)
         }
         .sheet(isPresented: $isAdding) { SnippetEditorSheet(snippet: nil) }

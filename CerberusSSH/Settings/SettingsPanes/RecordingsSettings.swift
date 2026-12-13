@@ -29,6 +29,7 @@ struct RecordingsSettings: View {
                 Button("Show Recordings…", systemImage: "record.circle") {
                     openWindow(id: RecordingsWindow.id)
                 }
+                .settingsAnchor(.showRecordings)
                 .accessibilityIdentifier("show-recordings")
             }
         }
@@ -45,6 +46,7 @@ struct RecordingsSettings: View {
                         : "Delete recordings older than \(settings.logRetentionDays) days"
                 )
             }
+            .settingsAnchor(.recordingRetention)
             Stepper(
                 value: $settings.logMaxMegabytes,
                 in: 0...102_400,

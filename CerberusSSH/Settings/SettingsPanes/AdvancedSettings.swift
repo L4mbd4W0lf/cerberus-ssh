@@ -23,6 +23,7 @@ struct AdvancedSettings: View {
                 Button("Check Keychain Access", systemImage: "key.viewfinder") {
                     keychain = KeychainCheck.run()
                 }
+                .settingsAnchor(.keychainCheck)
                 if let keychain {
                     keychainRow(
                         keychain.deviceOnly,
@@ -56,6 +57,7 @@ struct AdvancedSettings: View {
                     text: $agentSocket,
                     prompt: Text("Blank: use SSH_AUTH_SOCK")
                 )
+                .settingsAnchor(.agentSocket)
                 .font(.system(.body, design: .monospaced))
                 .autocorrectionDisabled()
                 .accessibilityIdentifier("agent-socket-field")
@@ -87,6 +89,7 @@ struct AdvancedSettings: View {
                         .font(.system(.caption, design: .monospaced))
                         .textSelection(.enabled)
                 }
+                .settingsAnchor(.dataLocation)
                 LabeledContent("Vault key") {
                     Text("Keychain · \(KeychainDataKeyStore.defaultService)")
                         .font(.system(.caption, design: .monospaced))
@@ -114,6 +117,7 @@ struct AdvancedSettings: View {
                     systemImage: "exclamationmark.triangle",
                     role: .destructive
                 ) { isConfirming = true }
+                .settingsAnchor(.eraseAllData)
                 if let message {
                     Text(message).font(.caption).foregroundStyle(.secondary)
                 }
@@ -255,12 +259,14 @@ struct ICloudKeychainSection: View {
                 "Share the saved backup passphrase with my other Macs",
                 isOn: passphraseSwitch
             )
+            .settingsAnchor(.sharePassphrase)
             .disabled(!canShare)
             .accessibilityIdentifier("backup-share-passphrase")
             Text(passphraseStatus).font(.caption).foregroundStyle(.secondary)
                 .accessibilityIdentifier("backup-share-status")
 
             Toggle("Keep the vault key in iCloud Keychain", isOn: keySwitch)
+                .settingsAnchor(.vaultKeyInICloud)
                 .disabled(!canShare)
                 .accessibilityIdentifier("vault-key-icloud")
             Text(keyStatus).font(.caption).foregroundStyle(.secondary)
