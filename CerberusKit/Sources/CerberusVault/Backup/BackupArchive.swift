@@ -20,6 +20,8 @@ public struct BackupArchive: Codable, Sendable, Equatable {
     public var secrets: [SecretRecord] = []
     public var knownHostKeys: [KnownHostRecord] = []
     public var snippets: [SnippetRecord] = []
+    /// Saved workspaces. Optional so every backup made before they existed still decodes.
+    public var workspaces: [WorkspaceRecord]?
     /// The person's own terminal themes (made in the editor or imported from iTerm2), which hosts may name.
     /// Optional so every backup made before they were included still decodes.
     public var themes: [StoredTheme]?
@@ -142,6 +144,19 @@ public struct BackupArchive: Codable, Sendable, Equatable {
         public var scopeHostIDs: [UUID]
     }
 
+    /// A saved workspace. Its hosts are by host id, as in the store; a restore maps them to the hosts it matched.
+    public struct WorkspaceRecord: Codable, Sendable, Equatable {
+        public var id: UUID
+        public var name: String
+        public var hostIDs: [UUID]
+        /// A ``WorkspaceOpening`` raw value, kept as text so a value from a newer app still decodes.
+        public var opening: String
+        public var reusesOpenSessions: Bool
+        public var layout: SavedPaneLayout?
+        public var sortOrder: Int
+        public var createdAt: Date
+    }
+
     // MARK: Encoding
 
     public func encoded() throws -> Data {
@@ -247,6 +262,16 @@ extension BackupArchive.SnippetRecord {
         self.init(
             id: snippet.id, title: snippet.title, body: snippet.body, tags: snippet.tags,
             sendNewline: snippet.sendNewline, scopeHostIDs: snippet.scopeHostIDs
+        )
+    }
+}
+
+extension BackupArchive.WorkspaceRecord {
+    init(_ workspace: SavedWorkspace) {
+        self.init(
+            id: workspace.id, name: workspace.name, hostIDs: workspace.hostIDs, opening: workspace.openingRawValue,
+            reusesOpenSessions: workspace.reusesOpenSessions, layout: workspace.layout,
+            sortOrder: workspace.sortOrder, createdAt: workspace.createdAt
         )
     }
 }

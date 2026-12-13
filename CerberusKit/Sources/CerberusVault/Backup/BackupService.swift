@@ -28,6 +28,7 @@ public struct BackupSummary: Sendable, Equatable {
     public var secrets = 0
     public var knownHostKeys = 0
     public var snippets = 0
+    public var workspaces = 0
     public var themes = 0
     public var includesPreferences = false
     /// SHA-256 of the written file, so the user can verify the backup later.
@@ -61,6 +62,7 @@ public struct ImportPreview: Sendable, Equatable {
     public var hosts = Counts()
     public var identities = Counts()
     public var snippets = Counts()
+    public var workspaces = Counts()
     public var knownHostKeys = Counts()
     public var hostKeyConflicts: [HostKeyConflict] = []
     public var includesSecrets = false
@@ -130,6 +132,11 @@ public enum BackupService {
                 .map(BackupArchive.SnippetRecord.init)
                 .sorted { $0.id.uuidString < $1.id.uuidString }
         }
+        // Workspaces travel with the hosts they name, like the folders.
+        let workspaces = try context.fetch(FetchDescriptor<SavedWorkspace>())
+        if !workspaces.isEmpty {
+            archive.workspaces = workspaces.map(BackupArchive.WorkspaceRecord.init).sorted { $0.id.uuidString < $1.id.uuidString }
+        }
 
         if options.includeSecrets {
             let items = try context.fetch(FetchDescriptor<VaultItem>())
@@ -167,6 +174,7 @@ public enum BackupService {
         summary.secrets = archive.secrets.count
         summary.knownHostKeys = archive.knownHostKeys.count
         summary.snippets = archive.snippets.count
+        summary.workspaces = archive.workspaces?.count ?? 0
         summary.themes = archive.themes?.count ?? 0
         summary.includesPreferences = archive.preferences != nil
         summary.fileSHA256 = SHA256.hash(data: file).map { String(format: "%02x", $0) }.joined()
@@ -226,6 +234,20 @@ public enum BackupService {
                 if BackupArchive.SnippetRecord(match) == record { preview.snippets.identical += 1 }
                 else { preview.snippets.different += 1 }
             } else { preview.snippets.new += 1 }
+        }
+        for record in archive.workspaces ?? [] {
+            if let match = existing.workspacesByID[record.id] {
+                var current = BackupArchive.WorkspaceRecord(match)
+                current.sortOrder = record.sortOrder   // the order is a layout choice, not a difference in content
+                // Its hosts as they will be once the file's hosts are matched to the ones here.
+                let hostIDs = record.hostIDs.map { id in
+                    archive.hosts.first { $0.id == id }.flatMap { existing.match(host: $0, archive: archive)?.id } ?? id
+                }
+                var incoming = record
+                incoming.hostIDs = hostIDs
+                if current == incoming { preview.workspaces.identical += 1 }
+                else { preview.workspaces.different += 1 }
+            } else { preview.workspaces.new += 1 }
         }
         for record in archive.knownHostKeys {
             switch existing.classify(knownHost: record) {
@@ -462,6 +484,31 @@ public enum BackupService {
                 }
             }
 
+            // Workspaces, their hosts mapped to the hosts matched above. The layout goes with the host list it was
+            // made for, and is dropped by the model if it no longer fits.
+            for record in archive.workspaces ?? [] {
+                let hostIDs = record.hostIDs.map { hostIDMap[$0] ?? $0 }
+                let opening = WorkspaceOpening(rawValue: record.opening) ?? .currentWindowTabs
+                if let match = existing.workspacesByID[record.id] {
+                    if overwrite {
+                        match.name = record.name
+                        match.hostIDs = hostIDs
+                        match.opening = opening
+                        match.reusesOpenSessions = record.reusesOpenSessions
+                        match.layout = record.layout
+                        match.sortOrder = record.sortOrder
+                        result.updated += 1
+                    } else { result.skipped += 1 }
+                } else {
+                    context.insert(SavedWorkspace(
+                        id: record.id, name: record.name, hostIDs: hostIDs, opening: opening,
+                        reusesOpenSessions: record.reusesOpenSessions, layout: record.layout,
+                        sortOrder: record.sortOrder, createdAt: record.createdAt
+                    ))
+                    result.added += 1
+                }
+            }
+
             // Known host keys. A differing key for a known host is surfaced, never
             // overwritten — not even when preferring the import.
             for record in archive.knownHostKeys {
@@ -517,6 +564,7 @@ public enum BackupService {
         for key in try context.fetch(FetchDescriptor<VaultKey>()) { context.delete(key) }
         for key in try context.fetch(FetchDescriptor<KnownHostKey>()) { context.delete(key) }
         for snippet in try context.fetch(FetchDescriptor<Snippet>()) { context.delete(snippet) }
+        for workspace in try context.fetch(FetchDescriptor<SavedWorkspace>()) { context.delete(workspace) }
     }
 
     /// Seals `payload` under this device's key and points `identity` at it.
@@ -544,6 +592,7 @@ public enum BackupService {
         var hosts: [SSHHost]
         var identities: [Identity]
         var snippetsByID: [UUID: Snippet]
+        var workspacesByID: [UUID: SavedWorkspace]
         var knownHosts: [KnownHostKey]
         var vaultItemsByID: [UUID: VaultItem]
         var forwardIDs: Set<UUID>
@@ -553,6 +602,7 @@ public enum BackupService {
             hosts = try context.fetch(FetchDescriptor<SSHHost>())
             identities = try context.fetch(FetchDescriptor<Identity>())
             snippetsByID = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<Snippet>()).map { ($0.id, $0) })
+            workspacesByID = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<SavedWorkspace>()).map { ($0.id, $0) })
             knownHosts = try context.fetch(FetchDescriptor<KnownHostKey>())
             vaultItemsByID = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<VaultItem>()).map { ($0.id, $0) })
             forwardIDs = Set(try context.fetch(FetchDescriptor<PortForward>()).map(\.id))

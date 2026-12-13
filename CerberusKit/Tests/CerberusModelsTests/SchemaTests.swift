@@ -217,6 +217,7 @@ struct EraseTests {
         try context.delete(model: VaultItem.self)
         try context.delete(model: KnownHostKey.self)
         try context.delete(model: Snippet.self)
+        try context.delete(model: SavedWorkspace.self)
         try context.delete(model: PortForward.self)
         try context.delete(model: AppSettings.self)
         try context.save()

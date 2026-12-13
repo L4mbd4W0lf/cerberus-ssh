@@ -553,6 +553,7 @@ public enum CerberusSchema {
         KnownHostKey.self,
         PortForward.self,
         Snippet.self,
+        SavedWorkspace.self,
         AppSettings.self,
     ]
 
