@@ -369,7 +369,7 @@ private struct Tips: View {
         ),
         (
             "clock.arrow.2.circlepath", "Automatic backups",
-            "After your first backup, Settings ▸ Backup can keep making them for you into a folder you choose, daily, weekly or monthly, and remove the oldest ones. The passphrase is kept in this Mac's Keychain so it can run without you; keep a copy of it somewhere else, because you need it to restore, and a Keychain on a lost Mac won't help."
+            "After your first backup, Settings ▸ Backup can keep making them for you into a folder you choose, daily, weekly or monthly, and remove the oldest ones. The passphrase is kept in this Mac's Keychain so it can run without you; keep a copy of it somewhere else, because you need it to restore, and a Keychain on a lost Mac won't help. If the folder is on a drive or share that isn't connected when a backup is due, the backup is kept on this Mac (in Application Support, sealed with the same passphrase) and moved to the folder once it is back; Settings ▸ Backup says when one is waiting. Erase All Data deletes it too."
         ),
         (
             "touchid", "When Touch ID is asked for",

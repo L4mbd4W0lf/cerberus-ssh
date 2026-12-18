@@ -32,19 +32,19 @@ Sharing the store with the open app:
 - [ ] The background run writes nothing to the store. `appSettings.lastExportAt` is taken from `autoBackupLastAt` the next time the app opens.
 - [ ] A lock file (`flock`) in Application Support so the app's "Back Up Now" and the agent never write a backup at the same time.
 
-When the folder is not there:
+When the folder is not there (done for the in-app schedule: `PendingBackups` in the kit; the agent will use the same):
 
-- [ ] Write the backup to `~/Library/Application Support/CerberusSSH/PendingBackups/` and count it as taken, so the schedule moves on.
-- [ ] Keep only the newest pending one (each backup is a whole snapshot).
-- [ ] On every run, if the folder is back: copy the pending one across, check it (size, and that it opens), remove the local copy, then remove the oldest in the folder beyond the number to keep.
-- [ ] Settings ▸ Backup shows "1 backup waiting for the folder" rather than the error, with the folder it is waiting for.
-- [ ] Cloud folders (`~/Library/CloudStorage`, iCloud Drive) are nearly always present and upload on their own, so this mostly matters for shares and drives; nothing special for them.
+- [x] Write the backup to `~/Library/Application Support/CerberusSSH/PendingBackups/` and count it as taken, so the schedule moves on.
+- [x] Keep only the newest pending one (each backup is a whole snapshot).
+- [x] On every run, if the folder is back: copy the pending one across, check it (size, and that it opens), remove the local copy, then remove the oldest in the folder beyond the number to keep.
+- [x] Settings ▸ Backup shows "1 backup waiting for the folder" rather than the error, with the folder it is waiting for.
+- [x] Cloud folders (`~/Library/CloudStorage`, iCloud Drive) are nearly always present and upload on their own, so this mostly matters for shares and drives; nothing special for them.
 
 Checks:
 
 - [ ] The no-local-execution check still passes (a `launchd` agent is not the terminal running a local process, but run it).
 - [ ] `AutoBackupTests` drive the in-app schedule today; give UI tests a way to trigger the headless run (or keep an in-app trigger for tests only).
-- [ ] Unit tests for the pending-backup move and retention, including the folder coming back mid-move.
+- [x] Unit tests for the pending-backup move and retention, including the folder coming back mid-move. (`PendingBackupsTests` in the kit.)
 - [ ] README and release notes: the background item, where pending backups are kept, and that they include secrets sealed with the backup passphrase.
 - [ ] Needs a commit in each repository (read-only store opener in the kit); note the pairing.
 

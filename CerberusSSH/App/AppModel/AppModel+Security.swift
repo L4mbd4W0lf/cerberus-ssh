@@ -80,6 +80,9 @@ extension AppModel {
         try context.save()
         // The copies kept before a migration hold the same catalogue, so erasing everything takes them too.
         StoreBackups.deleteAll(in: storeBackupFolder)
+        // So do automatic backups waiting for their folder.
+        pendingBackups.removeAll()
+        autoBackupsWaiting = 0
         try await vault.eraseAndRecreateKey()
     }
 

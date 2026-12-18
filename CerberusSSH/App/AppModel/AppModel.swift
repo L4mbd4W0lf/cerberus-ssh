@@ -90,6 +90,8 @@ final class AppModel {
     var isImportingSSHConfig = false
     /// An automatic backup is being written.
     var isAutoBackupRunning = false
+    /// How many automatic backups are kept on this Mac, waiting for their folder to come back.
+    var autoBackupsWaiting = 0
     @ObservationIgnored var autoBackupTask: Task<Void, Never>?
     /// Bumped by a UI test's reset so every view starts afresh (always 0 in a real run).
     var uiTestEpoch = 0

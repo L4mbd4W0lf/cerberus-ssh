@@ -132,14 +132,29 @@ final class AutoBackupTests: CerberusUITestCase {
 
     // MARK: Failing in the open
 
-    @MainActor func testAnUnavailableFolderIsReportedAndNothingIsWritten() throws {
-        configured(folder: folder.appendingPathComponent("unplugged-drive").path)
+    @MainActor func testABackupForAnUnavailableFolderWaitsOnThisMacAndMovesAcrossWhenItIsBack() throws {
+        let drive = folder.appendingPathComponent("unplugged-drive")
+        configured(folder: drive.path)
         launch()
         openSettings(tab: "Backup")
         settingsWindow.buttons["Back Up Now"].click()
-        wait(text("The backup folder isn't available"), "an unavailable folder was not reported")
-        XCTAssertTrue(backups().isEmpty)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("unplugged-drive").path), "the missing folder was created behind the person's back")
+        wait(text("1 backup waiting for the folder"), "a backup kept for an unavailable folder was not shown as waiting")
+        XCTAssertFalse(text("The backup folder isn't available").exists, "the folder being away is still reported as a failure")
+        XCTAssertFalse(settingsWindow.staticTexts["None yet"].exists, "the backup kept on this Mac does not count as taken")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: drive.path), "the missing folder was created behind the person's back")
+
+        // The drive comes back. The next run moves the waiting one across, then takes its own.
+        try FileManager.default.createDirectory(at: drive, withIntermediateDirectories: true)
+        Thread.sleep(forTimeInterval: 1.2)   // file names have a resolution of a second
+        settingsWindow.buttons["Back Up Now"].click()
+        let onDrive = {
+            ((try? FileManager.default.contentsOfDirectory(atPath: drive.path)) ?? [])
+                .filter { $0.hasPrefix("CerberusSSH auto ") && $0.hasSuffix(".cerberusvault") }
+        }
+        eventually("the waiting backup was not moved to the folder once it was back", timeout: 40) { onDrive().count == 2 }
+        waitGone(text("1 backup waiting for the folder"), "the backup is still shown as waiting once it was moved")
+        let everything = (try? FileManager.default.contentsOfDirectory(atPath: drive.path)) ?? []
+        XCTAssertEqual(everything.count, 2, "something other than the two backups was left in the folder: \(everything)")
     }
 
     @MainActor func testAMissingPassphraseIsReported() throws {

@@ -48,39 +48,59 @@ enum AutoBackupError: LocalizedError {
 }
 
 extension AppModel {
-    /// Takes a backup into the chosen folder if one is due (or `force`), then removes the oldest
-    /// automatic ones beyond the number to keep. Never asks anything: the passphrase comes from
-    /// the Keychain, where the person put it when they set this up. A failure is remembered and
-    /// shown in Settings ▸ Backup, and the next check tries again.
+    /// Where automatic backups wait while their folder is not there (a throwaway folder in a UI test).
+    var pendingBackups: PendingBackups {
+        PendingBackups(folder: UITesting.isActive ? UITesting.pendingBackupFolder : PendingBackups.defaultFolder)
+    }
+
+    /// Takes a backup if one is due (or `force`) and removes the oldest automatic ones beyond the
+    /// number to keep. When the folder is not there (a share or a drive not connected), the backup
+    /// is kept on this Mac instead and counts as taken, so the schedule moves on; every check
+    /// after that moves it across once the folder is back. Never asks anything: the passphrase
+    /// comes from the Keychain, where the person put it when they set this up. A failure is
+    /// remembered and shown in Settings ▸ Backup, and the next check tries again.
     func runAutoBackup(force: Bool = false) async {
         let defaults = AutoBackupSettings.defaults
+        let pending = pendingBackups
+        autoBackupsWaiting = pending.count
         guard AutoBackupSettings.isEnabled, !isAutoBackupRunning, let context, isVaultReady else { return }
-        guard force || BackupSchedule.isDue(lastBackupAt: AutoBackupSettings.lastBackupAt, frequency: AutoBackupSettings.frequency) else { return }
+        let folder = AutoBackupSettings.folderURL
+        let folderIsThere = folder.map(Self.isFolder) ?? false
+        let isDue = force || BackupSchedule.isDue(lastBackupAt: AutoBackupSettings.lastBackupAt, frequency: AutoBackupSettings.frequency)
+        guard isDue || (folderIsThere && autoBackupsWaiting > 0) else { return }
 
         isAutoBackupRunning = true
-        defer { isAutoBackupRunning = false }
+        defer {
+            isAutoBackupRunning = false
+            autoBackupsWaiting = pending.count
+        }
         do {
-            guard let folder = AutoBackupSettings.folderURL else { throw AutoBackupError.folderMissing("none chosen") }
-            var isDirectory: ObjCBool = false
-            guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory), isDirectory.boolValue else {
-                throw AutoBackupError.folderMissing(folder.path)
-            }
-            guard let passphrase = try exportPassphrases.load(), !passphrase.isEmpty else { throw AutoBackupError.noPassphrase }
+            guard let folder else { throw AutoBackupError.folderMissing("none chosen") }
 
+            // One kept here while the folder was away goes across first, so it is pruned with the rest.
+            if folderIsThere, autoBackupsWaiting > 0 {
+                let moved = try pending.deliver(to: folder)
+                Self.prune(folder)
+                if !moved.isEmpty { CerberusLog.info("backup", "Automatic backup moved to its folder: \(moved.joined(separator: ", "))") }
+                defaults.removeObject(forKey: AutoBackupSettings.lastErrorKey)
+            }
+            guard isDue else { return }
+
+            guard let passphrase = try exportPassphrases.load(), !passphrase.isEmpty else { throw AutoBackupError.noPassphrase }
             let (data, summary) = try await BackupService.export(
                 context: context, vault: vault, options: BackupOptions(), passphrase: passphrase,
                 themes: customThemes
             )
             let now = Date()
             let name = BackupSchedule.fileName(for: now)
-            try data.write(to: folder.appendingPathComponent(name), options: .atomic)
-
-            // Old ones go only after the new one is safely written.
-            let present = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-            for old in BackupSchedule.namesToDelete(among: present, keep: AutoBackupSettings.keep) {
-                do { try FileManager.default.removeItem(at: folder.appendingPathComponent(old)) } catch {
-                    CerberusLog.caught(error, note: "removing old backup \(old)")
-                }
+            // Looked at again: the folder can come or go while the backup is made.
+            if Self.isFolder(folder) {
+                try data.write(to: folder.appendingPathComponent(name), options: .atomic)
+                Self.prune(folder)   // old ones go only after the new one is safely written
+                CerberusLog.info("backup", "Automatic backup written: \(name) (\(summary.hosts) hosts, \(summary.secrets) secrets)")
+            } else {
+                try pending.hold(data, named: name)
+                CerberusLog.info("backup", "Automatic backup kept on this Mac until its folder is back: \(name) (\(summary.hosts) hosts, \(summary.secrets) secrets)")
             }
 
             defaults.set(now.timeIntervalSince1970, forKey: AutoBackupSettings.lastAtKey)
@@ -88,7 +108,6 @@ extension AppModel {
             defaults.removeObject(forKey: AutoBackupSettings.lastErrorKey)
             appSettings(in: context).lastExportAt = now
             context.saveLogged()
-            CerberusLog.info("backup", "Automatic backup written: \(name) (\(summary.hosts) hosts, \(summary.secrets) secrets)")
         } catch {
             CerberusLog.caught(error, note: "automatic backup")
             defaults.set((error as? LocalizedError)?.errorDescription ?? (error as? VaultError)?.description ?? error.localizedDescription,
@@ -96,8 +115,24 @@ extension AppModel {
         }
     }
 
+    private static func isFolder(_ url: URL) -> Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
+    }
+
+    /// Removes the oldest automatic backups in `folder` beyond the number to keep.
+    private static func prune(_ folder: URL) {
+        let present = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        for old in BackupSchedule.namesToDelete(among: present, keep: AutoBackupSettings.keep) {
+            do { try FileManager.default.removeItem(at: folder.appendingPathComponent(old)) } catch {
+                CerberusLog.caught(error, note: "removing old backup \(old)")
+            }
+        }
+    }
+
     /// Checks soon after launch and then every quarter of an hour while the app is open, which
-    /// is how a backup comes due on a Mac that is never restarted.
+    /// is how a backup comes due on a Mac that is never restarted, and how one kept on this Mac
+    /// reaches its folder soon after the folder is back.
     func startAutoBackupSchedule() {
         autoBackupTask?.cancel()
         autoBackupTask = Task { [weak self] in
@@ -152,6 +187,14 @@ struct AutoBackupSection: View {
                     LabeledContent("Next") {
                         Text(BackupSchedule.nextDue(lastBackupAt: last, frequency: frequency)
                             .formatted(date: .abbreviated, time: .shortened)).foregroundStyle(.secondary)
+                    }
+                }
+                if app.autoBackupsWaiting > 0 {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Label(app.autoBackupsWaiting == 1 ? "1 backup waiting for the folder" : "\(app.autoBackupsWaiting) backups waiting for the folder",
+                              systemImage: "externaldrive.badge.questionmark")
+                        Text("The folder isn't there (a drive or share not connected?), so the backup is kept on this Mac and moved there once it is back: \(folder)")
+                            .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                     }
                 }
                 if !lastError.isEmpty {

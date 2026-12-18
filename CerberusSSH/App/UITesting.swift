@@ -183,6 +183,11 @@ enum UITesting {
                            bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]))
     }
 
+    /// Where a test's automatic backups wait for their folder: a folder of its own, never the real one.
+    static var pendingBackupFolder: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("cerberus-uitest-pending-backups", isDirectory: true)
+    }
+
     /// Where a test's migration backups are: a folder of its own, never the real one.
     static var backupFolder: URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("cerberus-uitest-migration-backups", isDirectory: true)
