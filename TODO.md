@@ -28,9 +28,9 @@ The agent:
 
 Sharing the store with the open app:
 
-- [ ] A read-only way to open the catalogue in the kit (next to `localContainer`): no migration, no `adoptLegacyStore`, no `StoreBackups` copies or pending restore. If the stored version is not exactly the current one, skip the run and record why.
+- [x] A read-only way to open the catalogue in the kit (next to `localContainer`): no migration, no `adoptLegacyStore`, no `StoreBackups` copies or pending restore. If the stored version is not exactly the current one, skip the run and record why. (`ReadOnlyCatalogue`: SQLite's online backup through a read-only connection into a private temporary folder, so it is one consistent moment even while the app writes; waits up to 15 seconds while the catalogue is busy. `OpenError.notCurrent` says why a run was skipped.)
 - [ ] The background run writes nothing to the store. `appSettings.lastExportAt` is taken from `autoBackupLastAt` the next time the app opens.
-- [ ] A lock file (`flock`) in Application Support so the app's "Back Up Now" and the agent never write a backup at the same time.
+- [x] A lock file (`flock`) in Application Support so the app's "Back Up Now" and the agent never write a backup at the same time. (`BackupLock`, `backup.lock`; never waits, and the app's own runs already take it.)
 
 When the folder is not there (done for the in-app schedule: `PendingBackups` in the kit; the agent will use the same):
 

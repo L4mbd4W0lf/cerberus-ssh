@@ -53,6 +53,11 @@ extension AppModel {
         PendingBackups(folder: UITesting.isActive ? UITesting.pendingBackupFolder : PendingBackups.defaultFolder)
     }
 
+    /// Held while an automatic backup is made, by this app or the background agent (a throwaway file in a UI test).
+    var backupLock: BackupLock {
+        BackupLock(url: UITesting.isActive ? UITesting.pendingBackupFolder.deletingLastPathComponent().appendingPathComponent("cerberus-uitest-backup.lock") : BackupLock.defaultURL)
+    }
+
     /// Takes a backup if one is due (or `force`) and removes the oldest automatic ones beyond the
     /// number to keep. When the folder is not there (a share or a drive not connected), the backup
     /// is kept on this Mac instead and counts as taken, so the schedule moves on; every check
@@ -68,6 +73,21 @@ extension AppModel {
         let folderIsThere = folder.map(Self.isFolder) ?? false
         let isDue = force || BackupSchedule.isDue(lastBackupAt: AutoBackupSettings.lastBackupAt, frequency: AutoBackupSettings.frequency)
         guard isDue || (folderIsThere && autoBackupsWaiting > 0) else { return }
+
+        // The background agent (another process running this program) may be writing one: leave it to that run.
+        let lock: BackupLock.Held?
+        do {
+            guard let held = try backupLock.acquire() else {
+                CerberusLog.info("backup", "Automatic backup skipped: another run is making one")
+                return
+            }
+            lock = held
+        } catch {
+            // A lock file that can't be opened must not stop backups; at worst two runs write at once.
+            CerberusLog.caught(error, note: "taking the backup lock")
+            lock = nil
+        }
+        defer { lock?.release() }
 
         isAutoBackupRunning = true
         defer {
