@@ -77,6 +77,8 @@ struct AutoBackupRunTests {
         guard case .finished(let report) = outcome else { Issue.record("not finished: \(outcome)"); return }
         #expect(report.taken == name && !report.keptOnThisMac && report.hosts == 1)
         #expect(backups(in: folder) == [name])
+        let mode = try FileManager.default.attributesOfItem(atPath: folder.appendingPathComponent(name).path)[.posixPermissions] as? Int
+        #expect(mode == 0o600, "the backup is readable by other users")
         let data = try Data(contentsOf: folder.appendingPathComponent(name))
         #expect(!String(decoding: data, as: UTF8.self).contains("web1.example.test"), "the backup is not sealed")
         #expect(AutoBackupSettings(defaults: defaults).lastBackupAt == now)

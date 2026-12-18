@@ -98,6 +98,7 @@ public struct PendingBackups: Sendable {
             let partial = destination.appendingPathComponent(Self.partialName(for: name))
             do {
                 try data.write(to: partial)
+                try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: partial.path)   // as one written there directly
                 guard try Data(contentsOf: partial) == data else { throw DeliveryError.copyDiffers(name) }
                 if fm.fileExists(atPath: final.path) {
                     _ = try fm.replaceItemAt(final, withItemAt: partial)

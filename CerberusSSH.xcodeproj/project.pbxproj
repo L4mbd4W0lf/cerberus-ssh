@@ -28,15 +28,39 @@
 		D52455DC307FA86A00E241BB /* CerberusSSH.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CerberusSSH.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		CB0000000000000000CF0001 /* Copy Launch Agent */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Library/LaunchAgents;
+			dstSubfolderSpec = 1;
+			files = (
+			);
+			name = "Copy Launch Agent";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		CB0000000000000000FE0001 /* Exceptions for "CerberusSSH" folder in "CerberusSSH" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				LaunchAgents/com.mythicalsoft.CerberusSSH.backup.plist,
 			);
 			target = D52455DB307FA86A00E241BB /* CerberusSSH */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+		CB0000000000000000FE0002 /* Exceptions for "CerberusSSH" folder in "Copy Launch Agent" phase from "CerberusSSH" target */ = {
+			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
+			buildPhase = CB0000000000000000CF0001 /* Copy Launch Agent */;
+			membershipExceptions = (
+				LaunchAgents/com.mythicalsoft.CerberusSSH.backup.plist,
+			);
+		};
+/* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		CB0000000000000000EE0003 /* CerberusSSHUITests */ = {
@@ -48,6 +72,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				CB0000000000000000FE0001 /* Exceptions for "CerberusSSH" folder in "CerberusSSH" target */,
+				CB0000000000000000FE0002 /* Exceptions for "CerberusSSH" folder in "Copy Launch Agent" phase from "CerberusSSH" target */,
 			);
 			path = CerberusSSH;
 			sourceTree = "<group>";
@@ -129,6 +154,7 @@
 				D52455D8307FA86A00E241BB /* Sources */,
 				D52455D9307FA86A00E241BB /* Frameworks */,
 				D52455DA307FA86A00E241BB /* Resources */,
+				CB0000000000000000CF0001 /* Copy Launch Agent */,
 			);
 			buildRules = (
 			);

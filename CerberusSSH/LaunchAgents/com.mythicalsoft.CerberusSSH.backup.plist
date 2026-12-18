@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Automatic backups while CerberusSSH is closed. Registered with SMAppService only while automatic backups are on
+  (see BackgroundBackupAgent.swift): it runs the app's own program headless, which makes one backup if one is due, or
+  moves one kept on this Mac to its folder, and exits. Every 15 minutes, and when a volume is mounted (a drive or share
+  coming back).
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.mythicalsoft.CerberusSSH.backup</string>
+	<key>BundleProgram</key>
+	<string>Contents/MacOS/CerberusSSH</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>Contents/MacOS/CerberusSSH</string>
+		<string>--background-backup</string>
+	</array>
+	<key>AssociatedBundleIdentifiers</key>
+	<array>
+		<string>com.mythicalsoft.CerberusSSH</string>
+	</array>
+	<key>StartInterval</key>
+	<integer>900</integer>
+	<key>StartOnMount</key>
+	<true/>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>LowPriorityIO</key>
+	<true/>
+</dict>
+</plist>

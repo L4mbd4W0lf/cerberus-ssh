@@ -56,6 +56,8 @@ struct PendingBackupsTests {
         #expect(pending.count == 0)
         #expect(contents(of: destination) == [name(1)])
         #expect(try Data(contentsOf: destination.appendingPathComponent(name(1))) == data)
+        let mode = try fm.attributesOfItem(atPath: destination.appendingPathComponent(name(1)).path)[.posixPermissions] as? Int
+        #expect(mode == 0o600, "the backup moved across is readable by other users")
     }
 
     @Test func aFolderThatIsGoneAgainKeepsItHere() throws {

@@ -20,11 +20,11 @@ Decided: the agent runs the app's own executable in a headless mode, not a separ
 
 The agent:
 
-- [ ] `Contents/Library/LaunchAgents/com.cerberusssh.backup.plist` in the bundle, with `BundleProgram` `Contents/MacOS/CerberusSSH` and argument `--background-backup`, `StartInterval` (900 seconds) and `StartOnMount` (so it runs when a share or drive comes back).
-- [ ] Register it with `SMAppService.agent(plistName:)` when automatic backups are turned on, unregister when they are turned off. Handle `requiresApproval` (it shows in System Settings ▸ General ▸ Login Items & Extensions) and say so in Settings ▸ Backup, with a button to open that pane.
+- [x] `Contents/Library/LaunchAgents/com.cerberusssh.backup.plist` in the bundle, with `BundleProgram` `Contents/MacOS/CerberusSSH` and argument `--background-backup`, `StartInterval` (900 seconds) and `StartOnMount` (so it runs when a share or drive comes back). (Named `com.mythicalsoft.CerberusSSH.backup.plist`, after the bundle id; also `RunAtLoad`, so a backup that came due while the Mac was off is caught up at login. Source in `CerberusSSH/LaunchAgents/`, copied by the target's Copy Launch Agent phase and kept out of Resources.)
+- [x] Register it with `SMAppService.agent(plistName:)` when automatic backups are turned on, unregister when they are turned off. Handle `requiresApproval` (it shows in System Settings ▸ General ▸ Login Items & Extensions) and say so in Settings ▸ Backup, with a button to open that pane. (`BackgroundBackupAgent`; also checked at every launch. Never in the UI-test build.)
 - [x] A custom `main()` that checks for `--background-backup` before SwiftUI starts and runs one backup with no window, Dock icon or `NSApplication`, then exits. (`CerberusSSHMain` and `BackgroundBackupMode`; the backup itself is `AutoBackupRun` in the kit, which the app's own runs use too. It never prepares the vault, so it makes no data key. Exits 0, or 1 when the backup failed. Not run in the UI-test build.)
 - [x] Read the settings from the app's defaults domain by suite name (bundle id), since `launchd` does not start it as the app. (Not by suite name: `UserDefaults(suiteName:)` refuses the app's own bundle id. The program runs from inside the bundle, so `.standard` is the app's domain; checked by running it.)
-- [ ] Remove the in-app 15-minute loop; "Back Up Now" stays in the app.
+- [x] Remove the in-app 15-minute loop; "Back Up Now" stays in the app. (Not removed: it makes the backups only while the agent is not allowed to run, waiting for approval or unavailable, so backups never stop for want of a click in System Settings. With the agent on, the loop only notes what the agent did.)
 
 Sharing the store with the open app:
 

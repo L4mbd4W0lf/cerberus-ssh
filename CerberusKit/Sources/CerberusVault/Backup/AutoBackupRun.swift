@@ -152,7 +152,9 @@ public struct AutoBackupRun {
             let name = BackupSchedule.fileName(for: now)
             // Looked at again: the folder can come or go while the backup is made.
             if Self.isFolder(folder) {
-                try data.write(to: folder.appendingPathComponent(name), options: .atomic)
+                let url = folder.appendingPathComponent(name)
+                try data.write(to: url, options: .atomic)
+                Self.makePrivate(url)
                 Self.prune(folder, keep: settings.keep)   // old ones go only after the new one is safely written
                 CerberusLog.info("backup", "Automatic backup written: \(name) (\(summary.hosts) hosts, \(summary.secrets) secrets)")
             } else {
@@ -179,6 +181,12 @@ public struct AutoBackupRun {
     static func describe(_ error: any Error) -> String {
         (error as? LocalizedError)?.errorDescription ?? (error as? VaultError)?.description
             ?? (error as? ReadOnlyCatalogue.OpenError)?.description ?? error.localizedDescription
+    }
+
+    /// Readable only by this user, as the backups kept on this Mac are. Sealed anyway, so a folder that cannot hold
+    /// permissions (some shares) is not a failure.
+    static func makePrivate(_ url: URL) {
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
 
     static func isFolder(_ url: URL) -> Bool {

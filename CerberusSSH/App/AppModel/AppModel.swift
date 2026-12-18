@@ -92,6 +92,8 @@ final class AppModel {
     var isAutoBackupRunning = false
     /// How many automatic backups are kept on this Mac, waiting for their folder to come back.
     var autoBackupsWaiting = 0
+    /// Whether automatic backups also run while the app is closed (see `BackgroundBackupAgent`).
+    var backgroundBackupState: BackgroundBackupAgent.State = .off
     @ObservationIgnored var autoBackupTask: Task<Void, Never>?
     /// Bumped by a UI test's reset so every view starts afresh (always 0 in a real run).
     var uiTestEpoch = 0

@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import AppKit
+import ServiceManagement
 import CerberusModels
 import CerberusVault
 
@@ -49,16 +50,28 @@ extension AppModel {
         }
     }
 
-    /// Checks soon after launch and then every quarter of an hour while the app is open, which
-    /// is how a backup comes due on a Mac that is never restarted, and how one kept on this Mac
-    /// reaches its folder soon after the folder is back.
+    /// Registers the background agent if automatic backups are on, then checks soon after launch and every quarter of
+    /// an hour while the app is open. With the agent allowed to run, the backups are its job, whether the app is open
+    /// or not, and the app only notes what it did; without it (waiting for approval, or not available), the app makes
+    /// them itself, as it did before there was an agent.
     func startAutoBackupSchedule() {
         autoBackupTask?.cancel()
         autoBackupTask = Task { [weak self] in
+            await self?.syncBackgroundBackupAgent()
             while !Task.isCancelled {
-                await self?.runAutoBackup()
+                await self?.autoBackupCheck()
                 try? await Task.sleep(for: .seconds(15 * 60))
             }
+        }
+    }
+
+    private func autoBackupCheck() async {
+        refreshBackgroundBackupState()
+        if backgroundBackupState == .on {
+            autoBackupsWaiting = pendingBackups.count
+            if let context { noteBackgroundBackups(in: context) }
+        } else {
+            await runAutoBackup()
         }
     }
 }
@@ -124,14 +137,49 @@ struct AutoBackupSection: View {
                     Button("Back Up Now", systemImage: "arrow.clockwise") { Task { await app.runAutoBackup(force: true) } }
                         .disabled(app.isAutoBackupRunning)
                     Button("Change…", systemImage: "slider.horizontal.3") { isSettingUp = true }
-                    Button("Turn Off", systemImage: "xmark.circle") { enabled = false }
+                    Button("Turn Off", systemImage: "xmark.circle") {
+                        enabled = false
+                        Task { await app.syncBackgroundBackupAgent() }
+                    }
                     if app.isAutoBackupRunning { ProgressView().controlSize(.small) }
                 }
+                BackgroundBackupStatus(state: app.backgroundBackupState)
                 Text("The passphrase is kept in the Keychain (on this Mac, and on your others if you share it in Settings ▸ Advanced) so backups can be made without you. Backups made this way include your secrets.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
         .sheet(isPresented: $isSettingUp) { AutoBackupSetupSheet() }
+        .task { app.refreshBackgroundBackupState() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            app.refreshBackgroundBackupState()   // back from System Settings, where it may have been allowed
+        }
+    }
+}
+
+/// Whether backups also run while the app is closed, and what to do when macOS is waiting for permission.
+private struct BackgroundBackupStatus: View {
+    let state: BackgroundBackupAgent.State
+
+    var body: some View {
+        switch state {
+        case .off:
+            EmptyView()
+        case .on:
+            Label("Backups also run while CerberusSSH is closed.", systemImage: "moon.zzz")
+                .font(.callout).foregroundStyle(.secondary)
+        case .needsApproval:
+            VStack(alignment: .leading, spacing: 6) {
+                Label("macOS needs your permission for CerberusSSH to make backups while it is closed. Until then they are made only while it is open.",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Color.statusWarning).font(.callout)
+                Button("Open Login Items Settings…", systemImage: "gearshape") { SMAppService.openSystemSettingsLoginItems() }
+                Text("Turn on CerberusSSH under \u{201C}Allow in the Background\u{201D}.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        case .unavailable(let reason):
+            Label("Backups are made only while CerberusSSH is open: \(reason)", systemImage: "info.circle")
+                .font(.callout).foregroundStyle(.secondary)
+        }
     }
 }
 
@@ -268,6 +316,7 @@ struct AutoBackupSetupSheet: View {
         passphrase = ""
         confirmation = ""
         dismiss()
+        await app.syncBackgroundBackupAgent()
         // The first automatic backup is taken now, so a problem shows while the person is here.
         await app.runAutoBackup(force: true)
     }
