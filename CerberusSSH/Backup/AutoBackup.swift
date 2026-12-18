@@ -4,49 +4,6 @@ import AppKit
 import CerberusModels
 import CerberusVault
 
-/// Where automatic backups are configured. Kept in the user defaults rather than in the
-/// catalogue on purpose: a folder and a schedule belong to this Mac, and must not travel
-/// to another one with the hosts.
-enum AutoBackupSettings {
-    static let enabledKey = "autoBackupEnabled"
-    static let folderKey = "autoBackupFolder"
-    static let frequencyKey = "autoBackupFrequency"
-    static let keepKey = "autoBackupKeep"
-    static let lastAtKey = "autoBackupLastAt"
-    static let lastErrorKey = "autoBackupLastError"
-    static let lastFileKey = "autoBackupLastFile"
-
-    static var defaults: UserDefaults { .standard }
-
-    static var isEnabled: Bool { defaults.bool(forKey: enabledKey) }
-    static var folderURL: URL? {
-        defaults.string(forKey: folderKey).flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
-    }
-    static var frequency: BackupFrequency { BackupFrequency(stored: defaults.string(forKey: frequencyKey) ?? "") }
-    static var keep: Int {
-        let stored = defaults.integer(forKey: keepKey)
-        return stored > 0 ? stored : BackupSchedule.defaultKeep
-    }
-    static var lastBackupAt: Date? {
-        let value = defaults.double(forKey: lastAtKey)
-        return value > 0 ? Date(timeIntervalSince1970: value) : nil
-    }
-}
-
-enum AutoBackupError: LocalizedError {
-    case folderMissing(String)
-    case noPassphrase
-
-    var errorDescription: String? {
-        switch self {
-        case .folderMissing(let path):
-            "The backup folder isn't available: \(path). If it is on an external drive, connect it; the backup will be retried."
-        case .noPassphrase:
-            "No backup passphrase is saved in the Keychain, so a backup can't be made without you. Open Settings ▸ Backup and set up automatic backups again."
-        }
-    }
-}
-
 extension AppModel {
     /// Where automatic backups wait while their folder is not there (a throwaway folder in a UI test).
     var pendingBackups: PendingBackups {
@@ -58,95 +15,37 @@ extension AppModel {
         BackupLock(url: UITesting.isActive ? UITesting.pendingBackupFolder.deletingLastPathComponent().appendingPathComponent("cerberus-uitest-backup.lock") : BackupLock.defaultURL)
     }
 
-    /// Takes a backup if one is due (or `force`) and removes the oldest automatic ones beyond the
-    /// number to keep. When the folder is not there (a share or a drive not connected), the backup
-    /// is kept on this Mac instead and counts as taken, so the schedule moves on; every check
-    /// after that moves it across once the folder is back. Never asks anything: the passphrase
-    /// comes from the Keychain, where the person put it when they set this up. A failure is
-    /// remembered and shown in Settings ▸ Backup, and the next check tries again.
-    func runAutoBackup(force: Bool = false) async {
-        let defaults = AutoBackupSettings.defaults
-        let pending = pendingBackups
-        autoBackupsWaiting = pending.count
-        guard AutoBackupSettings.isEnabled, !isAutoBackupRunning, let context, isVaultReady else { return }
-        let folder = AutoBackupSettings.folderURL
-        let folderIsThere = folder.map(Self.isFolder) ?? false
-        let isDue = force || BackupSchedule.isDue(lastBackupAt: AutoBackupSettings.lastBackupAt, frequency: AutoBackupSettings.frequency)
-        guard isDue || (folderIsThere && autoBackupsWaiting > 0) else { return }
+    /// The automatic backup as this app makes it (the background agent makes the same one, see `BackgroundBackupMode`).
+    var autoBackupRun: AutoBackupRun {
+        AutoBackupRun(settings: AutoBackupSettings(), pending: pendingBackups, lock: backupLock, passphrases: exportPassphrases)
+    }
 
-        // The background agent (another process running this program) may be writing one: leave it to that run.
-        let lock: BackupLock.Held?
-        do {
-            guard let held = try backupLock.acquire() else {
-                CerberusLog.info("backup", "Automatic backup skipped: another run is making one")
-                return
-            }
-            lock = held
-        } catch {
-            // A lock file that can't be opened must not stop backups; at worst two runs write at once.
-            CerberusLog.caught(error, note: "taking the backup lock")
-            lock = nil
-        }
-        defer { lock?.release() }
+    /// Takes a backup if one is due (or `force`), or moves one kept on this Mac to its folder once the folder is back
+    /// (see `AutoBackupRun`). A failure is remembered and shown in Settings ▸ Backup, and the next check tries again.
+    func runAutoBackup(force: Bool = false) async {
+        autoBackupsWaiting = pendingBackups.count
+        guard !isAutoBackupRunning, let context, isVaultReady else { return }
+        noteBackgroundBackups(in: context)
+        let run = autoBackupRun
+        guard run.hasWork(force: force) else { return }
 
         isAutoBackupRunning = true
         defer {
             isAutoBackupRunning = false
-            autoBackupsWaiting = pending.count
+            autoBackupsWaiting = pendingBackups.count
         }
-        do {
-            guard let folder else { throw AutoBackupError.folderMissing("none chosen") }
+        let outcome = await run.run(force: force, catalogue: { context }, vault: vault, themes: customThemes)
+        if case .finished(let report) = outcome, report.taken != nil { noteBackgroundBackups(in: context) }
+    }
 
-            // One kept here while the folder was away goes across first, so it is pruned with the rest.
-            if folderIsThere, autoBackupsWaiting > 0 {
-                let moved = try pending.deliver(to: folder)
-                Self.prune(folder)
-                if !moved.isEmpty { CerberusLog.info("backup", "Automatic backup moved to its folder: \(moved.joined(separator: ", "))") }
-                defaults.removeObject(forKey: AutoBackupSettings.lastErrorKey)
-            }
-            guard isDue else { return }
-
-            guard let passphrase = try exportPassphrases.load(), !passphrase.isEmpty else { throw AutoBackupError.noPassphrase }
-            let (data, summary) = try await BackupService.export(
-                context: context, vault: vault, options: BackupOptions(), passphrase: passphrase,
-                themes: customThemes
-            )
-            let now = Date()
-            let name = BackupSchedule.fileName(for: now)
-            // Looked at again: the folder can come or go while the backup is made.
-            if Self.isFolder(folder) {
-                try data.write(to: folder.appendingPathComponent(name), options: .atomic)
-                Self.prune(folder)   // old ones go only after the new one is safely written
-                CerberusLog.info("backup", "Automatic backup written: \(name) (\(summary.hosts) hosts, \(summary.secrets) secrets)")
-            } else {
-                try pending.hold(data, named: name)
-                CerberusLog.info("backup", "Automatic backup kept on this Mac until its folder is back: \(name) (\(summary.hosts) hosts, \(summary.secrets) secrets)")
-            }
-
-            defaults.set(now.timeIntervalSince1970, forKey: AutoBackupSettings.lastAtKey)
-            defaults.set(name, forKey: AutoBackupSettings.lastFileKey)
-            defaults.removeObject(forKey: AutoBackupSettings.lastErrorKey)
-            appSettings(in: context).lastExportAt = now
+    /// The background agent writes nothing to the catalogue, so a backup it took counts as the last export only
+    /// once the app sees it here (the app's own runs come this way too).
+    func noteBackgroundBackups(in context: ModelContext) {
+        guard let last = AutoBackupSettings().lastBackupAt else { return }
+        let settings = appSettings(in: context)
+        if settings.lastExportAt.map({ $0 < last }) ?? true {
+            settings.lastExportAt = last
             context.saveLogged()
-        } catch {
-            CerberusLog.caught(error, note: "automatic backup")
-            defaults.set((error as? LocalizedError)?.errorDescription ?? (error as? VaultError)?.description ?? error.localizedDescription,
-                         forKey: AutoBackupSettings.lastErrorKey)
-        }
-    }
-
-    private static func isFolder(_ url: URL) -> Bool {
-        var isDirectory: ObjCBool = false
-        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
-    }
-
-    /// Removes the oldest automatic backups in `folder` beyond the number to keep.
-    private static func prune(_ folder: URL) {
-        let present = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        for old in BackupSchedule.namesToDelete(among: present, keep: AutoBackupSettings.keep) {
-            do { try FileManager.default.removeItem(at: folder.appendingPathComponent(old)) } catch {
-                CerberusLog.caught(error, note: "removing old backup \(old)")
-            }
         }
     }
 
@@ -242,9 +141,9 @@ struct AutoBackupSetupSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
 
-    @State private var folder = AutoBackupSettings.folderURL?.path ?? ""
-    @State private var frequency = AutoBackupSettings.frequency
-    @State private var keep = AutoBackupSettings.keep
+    @State private var folder = AutoBackupSettings().folderURL?.path ?? ""
+    @State private var frequency = AutoBackupSettings().frequency
+    @State private var keep = AutoBackupSettings().keep
     @State private var passphrase = ""
     @State private var confirmation = ""
     @State private var hasSaved = false
@@ -360,7 +259,7 @@ struct AutoBackupSetupSheet: View {
             self.error = "Could not save the passphrase in the Keychain: \(error.localizedDescription)"
             return
         }
-        let defaults = AutoBackupSettings.defaults
+        let defaults = AutoBackupSettings().defaults
         defaults.set(folder, forKey: AutoBackupSettings.folderKey)
         defaults.set(frequency.rawValue, forKey: AutoBackupSettings.frequencyKey)
         defaults.set(keep, forKey: AutoBackupSettings.keepKey)

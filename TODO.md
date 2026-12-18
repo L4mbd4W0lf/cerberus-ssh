@@ -22,14 +22,14 @@ The agent:
 
 - [ ] `Contents/Library/LaunchAgents/com.cerberusssh.backup.plist` in the bundle, with `BundleProgram` `Contents/MacOS/CerberusSSH` and argument `--background-backup`, `StartInterval` (900 seconds) and `StartOnMount` (so it runs when a share or drive comes back).
 - [ ] Register it with `SMAppService.agent(plistName:)` when automatic backups are turned on, unregister when they are turned off. Handle `requiresApproval` (it shows in System Settings ▸ General ▸ Login Items & Extensions) and say so in Settings ▸ Backup, with a button to open that pane.
-- [ ] A custom `main()` that checks for `--background-backup` before SwiftUI starts and runs one backup with no window, Dock icon or `NSApplication`, then exits.
-- [ ] Read the settings from the app's defaults domain by suite name (bundle id), since `launchd` does not start it as the app.
+- [x] A custom `main()` that checks for `--background-backup` before SwiftUI starts and runs one backup with no window, Dock icon or `NSApplication`, then exits. (`CerberusSSHMain` and `BackgroundBackupMode`; the backup itself is `AutoBackupRun` in the kit, which the app's own runs use too. It never prepares the vault, so it makes no data key. Exits 0, or 1 when the backup failed. Not run in the UI-test build.)
+- [x] Read the settings from the app's defaults domain by suite name (bundle id), since `launchd` does not start it as the app. (Not by suite name: `UserDefaults(suiteName:)` refuses the app's own bundle id. The program runs from inside the bundle, so `.standard` is the app's domain; checked by running it.)
 - [ ] Remove the in-app 15-minute loop; "Back Up Now" stays in the app.
 
 Sharing the store with the open app:
 
 - [x] A read-only way to open the catalogue in the kit (next to `localContainer`): no migration, no `adoptLegacyStore`, no `StoreBackups` copies or pending restore. If the stored version is not exactly the current one, skip the run and record why. (`ReadOnlyCatalogue`: SQLite's online backup through a read-only connection into a private temporary folder, so it is one consistent moment even while the app writes; waits up to 15 seconds while the catalogue is busy. `OpenError.notCurrent` says why a run was skipped.)
-- [ ] The background run writes nothing to the store. `appSettings.lastExportAt` is taken from `autoBackupLastAt` the next time the app opens.
+- [x] The background run writes nothing to the store. `appSettings.lastExportAt` is taken from `autoBackupLastAt` the next time the app opens. (`noteBackgroundBackups`, at every check.)
 - [x] A lock file (`flock`) in Application Support so the app's "Back Up Now" and the agent never write a backup at the same time. (`BackupLock`, `backup.lock`; never waits, and the app's own runs already take it.)
 
 When the folder is not there (done for the in-app schedule: `PendingBackups` in the kit; the agent will use the same):

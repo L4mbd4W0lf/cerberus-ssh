@@ -56,7 +56,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+/// Starts the app, unless it was asked for a background backup, which runs before SwiftUI or AppKit start at all.
 @main
+enum CerberusSSHMain {
+    static func main() {
+        if BackgroundBackupMode.isRequested { BackgroundBackupMode.runAndExit() }
+        CerberusSSHApp.main()
+    }
+}
+
+/// Started by `CerberusSSHMain` (see `BackgroundBackupMode`).
 struct CerberusSSHApp: App {
     // Keep this the only @NSApplicationDelegateAdaptor: SwiftUI honours just one, and a second silently switches off
     // the other's methods (a second delegate once disabled the quit confirmation). Put new delegate methods in AppDelegate.
