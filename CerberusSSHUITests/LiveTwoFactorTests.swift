@@ -45,7 +45,7 @@ final class LiveTwoFactorTests: CerberusUITestCase {
             sheet.buttons["Continue"].click()
             Thread.sleep(forTimeInterval: 1.5)
         }
-        wait(sidebar.staticTexts.matching(NSPredicate(format: "value == 'live-2fa, failed'")).firstMatch, "a refused sign-in does not show as failed", timeout: 20)
+        wait(statusRow("live-2fa", "failed"), "a refused sign-in does not show as failed", timeout: 20)
         waitGone(sheet)
         // And it does not keep trying behind the person's back (no automatic reconnect after an authentication failure).
         Thread.sleep(forTimeInterval: 3)

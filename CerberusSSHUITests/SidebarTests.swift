@@ -66,19 +66,23 @@ final class SidebarTests: CerberusUITestCase {
         eventually("the app did not become inactive") { self.app.state == .runningBackground }
         Thread.sleep(forTimeInterval: 0.5)  // let the window finish redrawing as inactive
 
-        XCTAssertLessThan(try iconContrast(onScreenAt: iconFrame), activeContrast * 0.8)
-
+        // Kept before the check, so a failure still has the picture to look at.
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = "sidebar-navigator-inactive"
         attachment.lifetime = .keepAlways
         add(attachment)
+
+        XCTAssertLessThan(try iconContrast(onScreenAt: iconFrame), activeContrast * 0.8)
     }
 
     /// Sample the icon and its flat highlight, excluding the glass rim, in the part of the screen the icon is at.
     private func iconContrast(onScreenAt frame: CGRect) throws -> CGFloat {
         let screenshot = XCUIScreen.main.screenshot()
         let whole = try XCTUnwrap(NSBitmapImageRep(data: screenshot.pngRepresentation))
-        let scale = CGFloat(whole.pixelsWide) / screenshot.image.size.width
+        // Pixels per point from the screen itself: the screenshot's image reports its size in pixels, so dividing by
+        // that gave 1 on a Retina screen and sampled a patch near the window's top-left corner instead of the icon.
+        let pointsWide = NSScreen.screens.first?.frame.width ?? screenshot.image.size.width
+        let scale = CGFloat(whole.pixelsWide) / pointsWide
         let area = CGRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale)
         let image = try XCTUnwrap(whole.cgImage?.cropping(to: area).map(NSBitmapImageRep.init(cgImage:)))
         var darkest: CGFloat = 1

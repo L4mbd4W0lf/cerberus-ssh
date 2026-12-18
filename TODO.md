@@ -10,7 +10,9 @@ The file tab sometimes does not open: on 13 December 2026, one run of `FilesTest
 
 `SidebarTests.testNavigatorIconsDimWhenTheAppIsInactive` fails every time, on `main` as well (13 December 2026): the icon's contrast with the app inactive is 0.253 against a limit of 0.203 (80% of 0.253 when active), so it measures no dimming at all. It reads pixels off the screen after bringing Finder to the front.
 
-- [ ] Find out whether the icons no longer dim (a change in how the glass bar draws when inactive) or the test no longer sees it (what is on screen behind the window), and fix whichever it is.
+- [x] Find out whether the icons no longer dim (a change in how the glass bar draws when inactive) or the test no longer sees it (what is on screen behind the window), and fix whichever it is. (The test: the screenshot's image now reports its size in pixels, so the test's scale came out as 1 on a Retina screen and it sampled a patch near the window's corner, the same before and after. The icons do dim. The scale now comes from the screen.)
+
+The live tests (18 December 2026): every one that waited for a host to say connected (or failed) in the sidebar timed out, from `LiveSessionTests` and `LiveHostKeyTests`, though the sessions connected. Since the sidebar became an outline view (2 December) the row's state is in its accessibility label ("live-1, connected") and its value is the name alone; the tests read the value. Fixed in `connectedRow` and a new `statusRow`, which every such check now uses. All live tests pass but `LiveTwoFactorTests`, which skip themselves without Docker and were not run.
 
 ## Automatic backups that run while the app is closed
 

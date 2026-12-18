@@ -6,9 +6,13 @@ extension CerberusUITestCase {
     /// Pointer speed for drags, in points a second (the system's `.fast` is far slower than a person flicking a file).
     static var dragSpeed: XCUIGestureVelocity { 4000 }
 
-    /// A sidebar row that says the host is connected ("live-1, connected").
-    func connectedRow(_ host: String) -> XCUIElement {
-        sidebar.staticTexts.matching(NSPredicate(format: "value == %@", "\(host), connected")).firstMatch
+    /// A sidebar row that says the host is connected. The state is in the row's accessibility label
+    /// ("live-1, connected", followed by ", red folder" in a coloured folder); its value is the name alone.
+    func connectedRow(_ host: String) -> XCUIElement { statusRow(host, "connected") }
+
+    /// A sidebar row in this state ("connected", "failed", "reconnecting"…), read from its label as `connectedRow`.
+    func statusRow(_ host: String, _ state: String) -> XCUIElement {
+        sidebar.staticTexts.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", "\(host), \(state)", "\(host), \(state),")).firstMatch
     }
 
     /// A tab's button, named after the host ("live-1, Close tab"; "live-1, 2, Close tab" with two panes).

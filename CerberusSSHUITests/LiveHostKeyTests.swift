@@ -26,19 +26,19 @@ final class LiveHostKeyTests: CerberusUITestCase {
         waitGone(sheet)
         Thread.sleep(forTimeInterval: 2)
         XCTAssertEqual(server!.liveSessions(), 0, "cancelling the question still opened a session")
-        XCTAssertFalse(sidebar.staticTexts.matching(NSPredicate(format: "value == 'live-1, connected'")).firstMatch.exists)
+        XCTAssertFalse(connectedRow("live-1").exists)
     }
 
     @MainActor func testTrustingConnectsAndTheKeyIsKnownNextTime() throws {
         try startConnecting()
         sheet.buttons["Trust and Connect"].click()
-        wait(sidebar.staticTexts.matching(NSPredicate(format: "value == 'live-1, connected'")).firstMatch, "did not connect after trusting")
+        wait(connectedRow("live-1"), "did not connect after trusting")
 
         // The same server again, in another session: no question this time.
         app.typeKey("w", modifierFlags: .command)
         waitGone(mainWindow.buttons["live-1, Close tab"])
         hostRow("live-1").doubleClick()
-        wait(sidebar.staticTexts.matching(NSPredicate(format: "value == 'live-1, connected'")).firstMatch, "did not reconnect")
+        wait(connectedRow("live-1"), "did not reconnect")
         XCTAssertFalse(mainWindow.sheets.firstMatch.exists, "the question was asked again for a key it had just trusted")
     }
 
@@ -55,7 +55,7 @@ final class LiveHostKeyTests: CerberusUITestCase {
         try startWithAChangedKey()
         wait(mainWindow.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Host key has changed'")).firstMatch, "no warning that the host key changed")
         wait(mainWindow.staticTexts["Host key mismatch"], "the status bar does not say so")
-        wait(sidebar.staticTexts.matching(NSPredicate(format: "value == 'live-1, failed'")).firstMatch, "the sidebar row does not say failed")
+        wait(statusRow("live-1", "failed"), "the sidebar row does not say failed")
 
         let fingerprints = mainWindow.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'SHA256:'"))
         XCTAssertGreaterThanOrEqual(fingerprints.count, 2, "the stored and presented fingerprints are not both shown")
